@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from domain.chitieu import flow
 from domain.chitieu import classify
-from domain.chitieu.kinds import INCOME
+from domain.chitieu.kinds import DAU_TU, INCOME
 from domain.chitieu.learn import learn_key
 
 LARGE = 1_000_000  # khoản từ 1tr (tiền nhà, học phí...) tính riêng, không tính vào nhịp tiêu hằng ngày
@@ -147,7 +147,7 @@ def daily_numbers(day, items, codes, budgets):
 def unusual(entries, history):
     """Khoản vừa ghi lớn bất thường so với mức thường của nhóm (trung vị, cần từ 5 khoản cùng nhóm trong history):
     [(khoản, mức thường)]."""
-    big = [e for e in entries if e["nhom"] not in (INCOME, "khac") and e["tien"] >= UNUSUAL_MIN]
+    big = [e for e in entries if e["nhom"] not in (INCOME, DAU_TU, "khac") and e["tien"] >= UNUSUAL_MIN]
     out = []
     for e in big:
         same = [x["tien"] for x in history if x["nhom"] == e["nhom"]]

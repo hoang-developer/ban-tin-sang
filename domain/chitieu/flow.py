@@ -6,12 +6,14 @@ hoạch và màn Hôm nay thì không, nên quẹt thẻ 10tr rồi trả thẻ 
 - Thu: nhóm Thu nhập.
 - Trả gốc nợ: khoản gắn với một khoản nợ (trường "no"), thuộc nhóm Trả nợ, hoặc ghi chú là trả nợ, đóng thẻ, trả góp
   (classify.is_debt_payment). Thẻ tín dụng tính là chi lúc quẹt, nên lúc trả thẻ không tính là chi lần nữa.
+- Lãi/lỗ đầu tư: khoản nhóm DAU_TU (lãi/lỗ đã chốt khi bán cổ phiếu, quỹ, vàng), có dấu. Không phải thu nhập (không chia
+  lương, không tính vào mức tiêu) và không phải chi.
 - Chi: còn lại. Hoàn tiền là khoản chi số âm ở nhóm gốc (e["hoan"]), nên cộng thẳng là ra chi thật.
 """
 from domain.chitieu import classify
-from domain.chitieu.kinds import INCOME
+from domain.chitieu.kinds import DAU_TU, INCOME
 
-THU, CHI, TRA_GOC = "thu", "chi", "tra_goc"
+THU, CHI, TRA_GOC, LAI_LO = "thu", "chi", "tra_goc", "dau_tu"
 
 
 def debt_group_of(cfg):
@@ -20,9 +22,11 @@ def debt_group_of(cfg):
 
 
 def kind(e, debt_group=None):
-    """"thu" | "chi" | "tra_goc" của một khoản trong sổ."""
+    """"thu" | "chi" | "tra_goc" | "dau_tu" của một khoản trong sổ."""
     if e["nhom"] == INCOME:
         return THU
+    if e["nhom"] == DAU_TU:
+        return LAI_LO
     if e.get("no") or (debt_group and e["nhom"] == debt_group) or classify.is_debt_payment(e.get("ghichu")):
         return TRA_GOC
     return CHI
@@ -41,6 +45,11 @@ def spent(entries, debt_group=None):
 def income(entries):
     """Tổng thu."""
     return sum(e["tien"] for e in entries if e["nhom"] == INCOME)
+
+
+def invest(entries):
+    """Tổng lãi/lỗ đầu tư đã chốt (có dấu: lỗ là số âm)."""
+    return sum(e["tien"] for e in entries if e["nhom"] == DAU_TU)
 
 
 def repaid(entries, debt_group=None):

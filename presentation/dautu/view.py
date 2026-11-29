@@ -5,6 +5,7 @@ from presentation.chitieu.view import BACK
 from domain.common.format import vn_num, vnd
 from domain.dautu.calendar import ym_of, ym_text
 from domain.dautu.plan import SWITCH_DAYS, WATCH, gop_of, side, them_of
+from domain.nhandinh.rules import DISCLAIMER
 from domain.dautu.text import arrow, gain_text, money, pct, units_text  # noqa: F401 (pct, arrow, gain_text dùng chung)
 
 
@@ -44,6 +45,10 @@ def decision_lines(cfg, s, final=True):
         lines.append("⏸ Tháng này tạm dừng" + (f" · quỹ chờ {money(s['cash'])}, vẫn mua được tới {money(s['buy'])}"
                                               if s["buy"] else ""))
         return lines
+    if s["below_milestone"]:  # đồng nhất với chia lương: quỹ dự phòng chưa tới mốc thì tạm dừng góp, nói ngay ở dòng chính
+        f = s["fund"]
+        lines.append(f"⏸ <b>Nên tạm dừng góp</b>: quỹ dự phòng mới {vn_num(f.covered, 1)}/1 tháng chi (thiếu "
+                     f"{money(f.monthly - f.balance)}), ưu tiên quỹ dự phòng trước. Vẫn muốn mua thì làm theo dòng dưới")
     if not final:
         lines.append(f"📅 NAV giữ nguyên thì cuối tháng mua ~<b>{money(s['buy'])}</b>" if s["buy"] else
                      "📅 NAV giữ nguyên thì cuối tháng không mua (quỹ cao hơn kế hoạch)")
@@ -61,10 +66,8 @@ def decision_lines(cfg, s, final=True):
         lines.append(f"💰 Chưa đặt lệnh {money(s['money_now'])} · {s['side']['ma']} {money(s['side_value'] or 0)}")
     else:
         lines.append(f"💰 Quỹ chờ {money(s['cash'])}" + (f" + chưa để {money(s['unpaid'])}" if s["unpaid"] else ""))
-    if s["below_milestone"]:
-        f = s["fund"]
-        lines.append(f"⚠️ Quỹ dự phòng mới {vn_num(f.covered, 1)}/1 tháng chi (thiếu "
-                     f"{money(f.monthly - f.balance)}): ưu tiên quỹ dự phòng trước")
+    if final:
+        lines.append(DISCLAIMER)  # "👉 Mua X" là phép tính theo kế hoạch VA của bạn, không phải lời khuyên đầu tư
     return lines
 
 

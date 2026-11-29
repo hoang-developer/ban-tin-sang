@@ -2,7 +2,7 @@
 
 Trả kết quả có cấu trúc (domain.no.debt), không trả chữ.
 """
-from domain.chitieu.kinds import INCOME, OTHER
+from domain.chitieu.kinds import NOT_SPEND, OTHER
 from domain.chitieu.refs import ref
 from repositories.chitieu import ledger as ledger_repo
 from services.chitieu import groups as chitieu_groups
@@ -162,7 +162,7 @@ def pay(debt_id, amount, now):
 
 def after_record(entries, day):
     """Vừa ghi các khoản (tin nhắn hoặc ảnh): khoản nào là trả nợ thì trừ dư nợ. Trả danh sách Paid/Ask."""
-    entries = [e for e in entries if e["nhom"] != INCOME and not e.get("no")]
+    entries = [e for e in entries if e["nhom"] not in NOT_SPEND and not e.get("no")]
     if not entries or not kho.ready():
         return []
     data = debt_repo.load()

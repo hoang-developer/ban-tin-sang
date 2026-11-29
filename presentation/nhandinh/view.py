@@ -3,8 +3,8 @@ import html
 from datetime import datetime, timezone
 
 from domain.common.format import vn_num
-from domain.nhandinh.rules import (RATING, billions, market_line, pct, pt_short, rec_line, signed_billions,
-                                   whole_pct)
+from domain.nhandinh.rules import (DISCLAIMER, RATING, billions, market_line, pct, pt_short, rec_line, signed_billions,
+                                   stance_text, whole_pct)
 
 BUTTONS = [[("🔥 Ngành", "nd:nganh"), ("🎯 Khuyến nghị", "nd:kn"), ("📰 Tin", "nd:tin")],
            [("🔄 Cập nhật nhận định", "nd:moi")]]
@@ -80,18 +80,20 @@ def headline(now, data):
     return " · ".join(parts)
 
 
-def short_fallback(data):
-    """Không có AI: 3–4 dòng số liệu gọn."""
+def short_fallback(data, auto=False):
+    """Không có AI: 3–4 dòng số liệu gọn. auto (nhận định tự gửi): chỉ dòng ngành, không mã, khuyến nghị, tin."""
     today_pct = {s["ma"]: s["pct"] for s in data["stocks"]}
     hot = sorted((g for g in data["sectors"] if g["pct"] > 0), key=lambda g: -g["gtgd"])[:3]
     lines = []
     if hot:
         lines.append("🔥 " + " · ".join(f"{html.escape(g['ten'])} {pct(g['pct'])} ({billions(g['gtgd'])})" for g in hot))
+    if auto:
+        return lines
     for r in data["recs"][:2]:
         move = f" {pct(today_pct[r['ma']])}" if r["ma"] in today_pct else ""
-        target = f", mục tiêu {pt_short(r['muc_tieu'])}" if r["muc_tieu"] else ""
+        target = f", mục tiêu TB {pt_short(r['muc_tieu'])}" if r["muc_tieu"] else ""
         upside = f" ({whole_pct(r['con_tang'])})" if r["con_tang"] is not None else ""
-        lines.append(f"🎯 {r['ma']}{move}: {r['so']} CTCK khuyến nghị {r['loai']}{target}{upside}")
+        lines.append(f"🎯 {r['ma']}{move}: {stance_text(r)}{target}{upside}")
     if data["news"]:
         lines.append(news_line(data["news"][0]))
     return lines

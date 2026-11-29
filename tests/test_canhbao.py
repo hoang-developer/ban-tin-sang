@@ -76,6 +76,10 @@ class Luat(unittest.TestCase):
         items = [("GIÁ XĂNG tăng", "http://a"), ("Tin khác", "http://b"), ("Giá xăng giảm", "http://c")]
         got = rules.news_hits(state, "Báo", items, keywords)
         self.assertEqual([h[2] for h in got], ["http://a", "http://c"])
+        self.assertEqual(rules.news_hits(state, "Báo", items, keywords), got)  # chưa gửi thì chưa đánh dấu: lần sau vẫn báo
+        rules.mark_seen(state, ["http://a"])
+        self.assertEqual([h[2] for h in rules.news_hits(state, "Báo", items, keywords)], ["http://c"])  # a đã gửi
+        rules.mark_seen(state, ["http://a", "http://c"])
         self.assertEqual(rules.news_hits(state, "Báo", items, keywords), [])  # đã báo
         state["news_seen"] = list(map(str, range(400)))
         rules.trim_seen(state)

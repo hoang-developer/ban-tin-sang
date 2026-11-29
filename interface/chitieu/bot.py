@@ -57,6 +57,7 @@ COMMANDS = {
     "kehoach": ("Lộ trình xây tài sản, chia lương mỗi tháng", lambda args: features.kehoach().kehoach(args)),
     "dautu": ("Đầu tư quỹ mở hằng tháng: tháng này nên mua bao nhiêu", lambda args: features.dautu().dautu(args)),
     "tietkiem": ("Tiết kiệm từ khi dùng bot, chuỗi ngày ghi chép", lambda args: features.tietkiem().tietkiem(args)),
+    "kiemtra": ("Kiểm tra dữ liệu cũ, chỉ đọc: liệt kê nghi vấn do các lỗi đã sửa", lambda args: features.kiemtra().kiemtra(args)),
     "doichieu": ("Đối chiếu tài sản tháng: so từng ngăn với app ngân hàng, Fmarket",
                  lambda args: __import__("interface.doichieu.reconcile", fromlist=["doichieu"]).doichieu(args)),
 }
@@ -217,6 +218,9 @@ def on_button(data, message, now):
     if kind == "nx":
         return "AI đang viết nhận xét, chờ chút…", ("send", lambda: features.phantich().commentary(arg, day))
     if kind == "xls":
+        held = commands.protected(arg)
+        if held:
+            return "Dòng đầu tư không xóa tay được", ("send", lambda: held)
         gone = commands.delete(arg)
         return ("Đã xóa" if gone else "Khoản này đã xóa rồi"), ("edit", lambda: commands.lichsu([]))
     refs = refs_in(message)
@@ -252,6 +256,9 @@ def on_button(data, message, now):
             return "Để ở Khác", ("edit", lambda: render(refs, day, message))
         return None, ("edit", lambda: render(refs, day, message))
     if kind == "xoa":
+        held = commands.protected(arg)
+        if held:
+            return "Dòng đầu tư không xóa tay được", ("send", lambda: held)
         gone = commands.delete(arg)
         return ("Đã xóa" if gone else "Khoản này đã xóa rồi"), ("edit", lambda: render(refs, day, message))
     return None, None

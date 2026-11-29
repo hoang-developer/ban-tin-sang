@@ -20,9 +20,9 @@ Gõ trong chat với bot hoặc bấm nút **Menu** cạnh ô nhập ([interface
 |---|---|
 | `/stock` | Phiên hiện tại: VN-Index, VN30, HNX, UPCoM, mã VN30 tăng/giảm mạnh, khối ngoại |
 | `/stock FPT` | Chi tiết mã (tối đa 3 mã một lần). Nút ⭐ Theo dõi, 📰 Thêm tin, 🔁 Làm mới |
-| `/nhandinh` | Nhận định trong phiên: AI tổng hợp ngành hot, mã đáng chú ý (kèm khuyến nghị của CTCK nào, giá mục tiêu), tin, rủi ro. Nút 🔥 Ngành, 🎯 Khuyến nghị, 📰 Tin. `/nhandinh tat` / `bat`: tắt/bật tự gửi |
+| `/nhandinh` | Nhận định trong phiên: AI tổng hợp ngành hot, mã đáng chú ý (số CTCK Mua/Giữ/Bán, giá mục tiêu TB), tin, rủi ro; tin bot tự gửi 10h15, 13h45 chỉ nêu ngành và số liệu, không nêu mã. Nút 🔥 Ngành, 🎯 Khuyến nghị, 📰 Tin. `/nhandinh tat` / `bat`: tắt/bật tự gửi |
 | `/nganh` | Ngành trên HOSE: % (theo vốn hóa), giá trị giao dịch, khối ngoại ròng, mã dẫn dắt; ngành hút tiền nhất |
-| `/khuyennghi` | Khuyến nghị của các CTCK 30 ngày qua, gọn: số CTCK khuyến nghị, giá mục tiêu TB, còn tăng bao nhiêu. `/khuyennghi FPT`: từng CTCK với một mã (180 ngày) |
+| `/khuyennghi` | Khuyến nghị của các CTCK 30 ngày qua, gọn: «3 CTCK: 1 Mua · 1 Giữ · 1 Bán», giá mục tiêu TB các báo cáo, còn tăng bao nhiêu, ngày mới nhất. `/khuyennghi FPT`: từng CTCK với một mã (180 ngày) |
 | `/theodoi` | Mã đang theo dõi. `/theodoi FPT` thêm mã, `/theodoi FPT 50 60` báo khi giá ≤ 50.000 hoặc ≥ 60.000 |
 | `/tin` | Tin nổi bật. `/tin giá vàng` tìm tin mới nhất theo từ khóa (7 ngày qua; thêm `24h`, `3ngay` để giới hạn). Nút 🔔 báo khi có tin mới |
 | `/tukhoa` | Từ khóa báo tin mới: `/tukhoa giá xăng` thêm, bấm ❌ để bỏ |
@@ -51,9 +51,12 @@ Ngày giao dịch, bot tự gửi lúc **10h15** và **13h45** (tắt: `/nhandin
   hiện tại; tin 18 giờ qua từ CafeF, Vietstock (cổ phiếu, nhận định thị trường, phân tích cơ bản), VnExpress.
 - **Tin gửi đi ngắn gọn** (khoảng 7 dòng): dòng đầu VN-Index, thanh khoản, khối ngoại ròng (bot tính); rồi AI
   (dùng chung `GEMINI_API_KEY`, OpenRouter dự phòng) viết tối đa 5 dòng: 🔥 2–3 ngành hot (ưu tiên vừa tăng vừa
-  hút tiền), 🎯 2–3 mã đáng chú ý (% hôm nay, CTCK nào khuyến nghị, mục tiêu, còn tăng), ⚠️ 1 rủi ro. Chi tiết
+  hút tiền), 🎯 2–3 mã đáng chú ý (% hôm nay, số CTCK Mua/Giữ/Bán, mục tiêu TB, còn tăng), ⚠️ 1 rủi ro. Chi tiết
   xem bằng nút 🔥 Ngành, 🎯 Khuyến nghị, 📰 Tin. AI được dặn chỉ dùng dữ liệu đưa vào, không tự khuyến nghị mua
   bán; dòng nào nhắc mã không có trong dữ liệu bị bỏ. AI bận/hết lượt thì bot gửi bản ngắn chỉ có số liệu.
+  **Tin tự gửi** (10h15, 13h45) chỉ nêu ngành và dòng tiền (🔥, ⚠️), không nêu mã hay khuyến nghị; muốn thấy mã thì
+  gõ `/nhandinh`. Mọi bản nhận định và dòng «👉 Mua X» của `/dautu` kết bằng «Thông tin tổng hợp, không phải khuyến
+  nghị đầu tư».
 - Lưu ý: khuyến nghị của CTCK hầu hết là MUA và giá mục tiêu thường lạc quan; AI có thể tóm tắt sai. **Thông tin
   tổng hợp để tham khảo, không phải lời khuyên đầu tư.** Ngày nghỉ lễ (chưa có giao dịch) bot không gửi.
 - Thử ngày 05/11/2026 trong phiên sáng: cả lấy dữ liệu và AI viết mất khoảng 7–16 giây.
@@ -66,8 +69,9 @@ Chạy mỗi lần có lời gọi `/api/tick` (cron-job.org mỗi 15 phút; l�
 - **☀️ Bản tin sáng** (6:45, lỡ giờ thì gửi muộn tới 12h, mỗi ngày một lần).
 - **Cảnh báo** (6h–22h, [interface/canhbao/runner.py](interface/canhbao/runner.py)), chỉ nhắn khi có chuyện:
   ☔ sắp mưa trong 2 tiếng tới · 😷 không khí xấu đi, vượt AQI 150 · 🪙 vàng SJC đổi từ 1 triệu/lượng
-  (kèm giá trị ví vàng) · 📉 VN-Index tăng/giảm mỗi 1,5% · 🎯 mã chạm giá đặt bằng `/theodoi` hoặc
-  `WATCHLIST` · 📰 tin có từ khóa trong `KEYWORDS` hoặc thêm bằng `/tukhoa` (tối đa 5 tin/lần).
+  (kèm giá trị ví vàng) · 📉 VN-Index đổi từ 1,5% so với lần báo gần nhất trong ngày (giảm 1,6% rồi hồi +1,6% cũng
+  báo) · 🎯 mã chạm giá đặt bằng `/theodoi` hoặc `WATCHLIST` · 📰 tin có từ khóa trong `KEYWORDS` hoặc thêm bằng
+  `/tukhoa` (tối đa 5 tin/lần, phần dư gom «+N tin khác» và vẫn được báo ở lần sau, không bị mất).
   Ngưỡng, từ khóa cài sẵn: phần "Cấu hình" đầu file.
 - **📌 Bảng điện** (ngày giao dịch, 9h–15h): một tin ghim đầu chat với VN-Index, VN30, HNX, UPCoM,
   các mã đang theo dõi và giá vàng, tự sửa lại mỗi 15 phút.
@@ -222,6 +226,7 @@ Báo cáo nhắc số khoản chưa rõ nhóm. `/nhom` cho xem các nhóm, nhóm
 | `/duphong` | Quỹ dự phòng: mục tiêu 3–12 tháng chi thiết yếu, tiến độ, mỗi tháng cần để bao nhiêu, để quỹ ở đâu (xem dưới) |
 | `/luong` | Nhắc ngày nhận lương: `/luong 10 25tr` |
 | `/tietkiem` | Chi lặt vặt so với mốc của chính bạn (tự đo từ 14 ngày đầu), đã bớt bao nhiêu, chuỗi ngày ghi chép, nhắc 21h (xem dưới) |
+| `/kiemtra` | Kiểm tra dữ liệu cũ, chỉ đọc: liệt kê khoản có ngày lùi xa (nghi bị đẩy về năm trước), sổ tiết kiệm nghi bị đặt lại ngày gửi, quỹ chờ lớn hơn tiền ghi nhận; kèm cách tự kiểm những lỗi bot không tự phát hiện được |
 | `/dautu` | Đầu tư quỹ mở hằng tháng (Value Averaging): tháng này nên mua bao nhiêu, nhắc hạn đặt lệnh (xem dưới) |
 
 **Thông báo gộp** ([interface/thongbao/digest.py](interface/thongbao/digest.py)), mỗi buổi tối đa một tin (qua lịch chạy `/api/tick` sẵn có):
@@ -297,13 +302,16 @@ ngày, nội dung; bot ghi như tin nhắn thường, vẫn có nút ✏️ đ�
 Code ở [interface/taisan/assets.py](interface/taisan/assets.py) (lệnh, nút) và [services/taisan](services/taisan) (định giá, bán, mua bán cổ phiếu, khai báo).
 
 - **Thu nhập**: `+ lương 25tr`, `+ thưởng 3tr`, `+ cổ tức VNM 1tr2`. Báo cáo chia thu theo loại: lương,
-  thưởng, đầu tư (lãi bán cổ phiếu, cổ tức, lãi tiết kiệm), làm thêm, khác. `/luong 10 25tr`: từ ngày 10
+  thưởng, đầu tư (cổ tức, lãi tiết kiệm), làm thêm, khác. `/luong 10 25tr`: từ ngày 10
   (tối đa 3 ngày) bot hỏi đã nhận lương chưa, bấm nút là ghi.
 - **Mua bán cổ phiếu, ETF**: nhắn `mua 1000 FPT giá 95`, `mua 500 E1VFVN30 giá 33,6` hoặc `bán 500 FPT giá 120` (giá
   nghìn đồng hoặc đồng).
   Mua: cộng vào danh mục, tính giá vốn bình quân. Bán: trừ thuế thu nhập 0,1% giá trị bán (DNSE miễn phí
   giao dịch nên không có phí; công ty khác sửa `BROKER_FEE` trong domain/taisan/trade.py), tính lãi/lỗ so với giá vốn,
-  phần **lãi** ghi vào Thu nhập (phần vốn chỉ là đổi cổ phiếu ra tiền). Có khai báo tài khoản tiền tên
+  lãi/lỗ ghi thành một dòng **Đầu tư** có dấu (lãi dương, lỗ âm; phần vốn chỉ là đổi cổ phiếu ra tiền). Dòng này
+  không phải thu nhập (không vào chia lương, mức tiêu) cũng không phải chi: báo cáo có dòng riêng «📈 Đầu tư +904k».
+  Bán quỹ, bán vàng cũng vậy (lô vàng chưa ghi giá vốn thì chưa tính lãi/lỗ, bot nhắc khai báo). Dòng này không xóa
+  tay được (`/xoa` hướng dẫn cách sửa). Có khai báo tài khoản tiền tên
   "DNSE" (`/taisan tien DNSE 50tr`) thì bot tự trừ/cộng tiền trong đó. Mua cổ phiếu không tính là khoản chi.
 - **Tài sản** (`/taisan`, `/taisan huongdan` xem cách khai báo):
 

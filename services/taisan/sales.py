@@ -1,29 +1,35 @@
-"""Bán, rút, thu về: tiền về tài khoản chính (nếu có), phần lãi ghi vào Thu nhập. Câu báo còn nằm trong module này
+"""Bán, rút, thu về: tiền về tài khoản chính (nếu có), lãi/lỗ bán quỹ, vàng ghi ở dòng Đầu tư (không phải thu nhập), lãi
+tiết kiệm ghi vào Thu nhập. Câu báo còn nằm trong module này
 (tách sang presentation khi các màn hình tài sản được chia)."""
 import html
 
-from domain.chitieu.kinds import INCOME
+from domain.chitieu.kinds import DAU_TU, INCOME
 from domain.common.dates import add_months
 from domain.common.format import vnd
 from domain.common.text import plain
+from domain.dautu.plan import is_active
 from domain.taisan import rules
 from domain.taisan.text import gain_line, gold_name, qty_text
 from domain.vang.gold import holdings_chi, sell_fifo
 from repositories.chitieu import ledger as ledger_repo
+from repositories.dautu import fund as dautu_fund
 from repositories.taisan import assets as assets_repo
 from repositories.vang import gold as gold_repo
 from services.taisan import accounts
 from services.taisan.prices import prices
 
 
-def realize(data, now, code, qty, price, gain, note):
-    """Ghi lãi/lỗ đã chốt; lãi dương thì ghi khoản thu (không cộng tài khoản chính lần nữa)."""
+def realize(data, now, code, qty, price, gain, note, invest=True):
+    """Ghi lãi/lỗ đã chốt vào danh sách lãi/lỗ và vào sổ. Bán quỹ, vàng, cổ phiếu (invest): khoản nhóm Đầu tư có dấu, lỗ là
+    số âm, không phải thu nhập nên không vào chia lương hay mức tiêu. Lãi tiết kiệm (invest=False) là thu nhập: chỉ ghi khi
+    dương. Không cộng tài khoản chính lần nữa (tiền bán đã về đó)."""
     data.setdefault("lailo", []).append({"ngay": now.date().isoformat(), "ma": code, "sl": qty, "gia": price,
                                          "lai": round(gain)})
     data["lailo"] = data["lailo"][-200:]
-    if gain > 0:
+    if (invest and round(gain)) or gain > 0:
         ledger_repo.save({"id": ledger_repo.next_id(), "ngay": now.date().isoformat(), "gio": now.strftime("%H:%M"),
-                 "tien": round(gain), "ghichu": note, "nhom": INCOME, "khong_tk": True})
+                          "tien": round(gain), "ghichu": note.replace("lãi bán", "lãi/lỗ bán") if invest else note,
+                          "nhom": DAU_TU if invest else INCOME, "khong_tk": True})
 
 def sell_gold(chi, received, now, kind=None, to_main=True):
     """Bán vàng: lấy dần từ các lần mua cũ nhất (cùng loại nếu có nói). chi=None: bán hết. Trả câu báo."""
@@ -45,6 +51,8 @@ def sell_gold(chi, received, now, kind=None, to_main=True):
     assets_repo.save(data)
     return "\n".join([f"🥇 Bán {qty_text(round(chi, 2))} chỉ vàng = <b>{vnd(round(received))}</b>"
                       + (f" · vốn {vnd(round(cost))} → {gain_line(gain, cost)}" if cost else "")]
+                     + ([] if cost else ["ℹ️ Lô vàng này chưa ghi giá vốn nên chưa tính lãi/lỗ. Khai báo giá mua khi mua "
+                                         "(/taisan vang sjc 1 luong 140) để lần bán sau có lãi/lỗ"])
                      + ([moved] if moved else []))
 
 def close_saving(name, received, now, to_main=True):
@@ -61,7 +69,7 @@ def close_saving(name, received, now, to_main=True):
     gain = received - it["tien"]
     data["items"] = [x for x in data["items"] if x is not it]
     if gain > 0:
-        realize(data, now, f"Sổ {it['ten']}", 1, received, gain, f"lãi tiết kiệm {it['ten']}")
+        realize(data, now, f"Sổ {it['ten']}", 1, received, gain, f"lãi tiết kiệm {it['ten']}", invest=False)
         data["lailo"].pop()  # lãi tiết kiệm là thu nhập, không phải lãi/lỗ mua bán
     moved = accounts.move_main(data, received, f"tất toán sổ {it['ten']}", now.date()) if to_main else None
     assets_repo.save(data)
@@ -98,6 +106,16 @@ def renew_saving(item_id, day):
             "thì khai báo lại: /taisan tietkiem …")
 
 
+def note_withdrawal(code, received, day):
+    """Bán quỹ đang đầu tư theo /dautu: ghi tiền rút để "đã góp" và kế hoạch VA trừ đi (lãi/lỗ và "nên mua" không nhảy)."""
+    cfg = dautu_fund.load()
+    if not is_active(cfg) or cfg["ma"] != code or not received:
+        return
+    month = day.strftime("%Y-%m")
+    cfg.setdefault("rut", {})[month] = cfg.get("rut", {}).get(month, 0) + round(received)
+    dautu_fund.save(cfg)
+
+
 def sell_fund(code, received, units, now, to_main=True):
     """Bán chứng chỉ quỹ: số ccq (None: tính theo NAV gần nhất), tiền nhận về. Trả câu báo."""
     data = assets_repo.load()
@@ -118,6 +136,7 @@ def sell_fund(code, received, units, now, to_main=True):
     gain = received - cost if cost else 0
     if cost:
         realize(data, now, it["ma"], units, received / units, gain, f"lãi bán {qty_text(units)} ccq {it['ma']}")
+    note_withdrawal(it["ma"], received, now.date())
     moved = accounts.move_main(data, received, f"bán {qty_text(units)} ccq {it['ma']}", now.date()) if to_main else None
     assets_repo.save(data)
     return "\n".join([f"💹 Bán {qty_text(units)} ccq {it['ma']} = <b>{vnd(round(received))}</b>"
