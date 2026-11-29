@@ -19,7 +19,7 @@ from infrastructure import kho
 from repositories import keys
 from domain.chitieu import parse as parse_rules
 from domain.chitieu import flow
-from domain.chitieu import risk
+from domain.chitieu import ambiguity, risk
 from domain.chitieu.kinds import INCOME
 from domain.chitieu.learn import learn_key
 from domain.common.format import vnd
@@ -1232,6 +1232,32 @@ def ask_record(text, reason, day=None):
             [[("✅ Đúng, ghi", f"y:chi:{cid}"), ("❌ Không ghi", f"y:huy:{cid}")]])
 
 
+def ambiguous_amount(text, now):
+    """Tin có khoản mua sắm lớn ghi số trơn ("mua laptop 35"): thẻ hỏi 35k, 350k hay 35tr; None nếu không có dòng nào mơ hồ."""
+    for line in text.splitlines():
+        e = chitieu_ctx.parse_line(line, now.date())
+        raw = e.get("_so_mo_ho") if e else None
+        if raw:
+            cid = kho.command("INCR", keys.CARD_COUNTER)
+            kho.put(keys.card(cid), {"viec": "_so", "cau": text.strip()[:300], "dong": line, "so": raw}, CARD_SECONDS)
+            opts = ambiguity.choices(raw)
+            quoted = html.escape(line.strip()[:80])
+            return (f"🤔 «{quoted}»: <b>{raw}</b> là bao nhiêu?",
+                    [[(vnd(amount), f"y:so:{cid}:{code}") for code, amount, _ in opts],
+                     [("❌ Không ghi", f"y:huy:{cid}")]])
+    return None
+
+
+def resolve_amount(a, option):
+    """Tin với số mơ hồ đã chọn (k | 10 | tr): thay số trơn bằng số có đơn vị."""
+    pick = next((words for code, _, words in ambiguity.choices(a["so"]) if code == option), None)
+    if pick is None:
+        return None
+    raw = re.escape(a["so"])
+    fixed = re.sub(rf"(?<![\w./:,-]){raw}(?![\w./:,-])(?!.*(?<![\w./:,-]){raw}(?![\w./:,-]))", pick, a["dong"], count=1)
+    return a["cau"].replace(a["dong"].strip(), fixed.strip(), 1)
+
+
 def handle(a, text, now, chat):
     """Xử lý một việc AI vừa hiểu. Trả câu trả lời; None nếu là khoản chi thường (ghi như cũ)."""
     job = a["viec"]
@@ -1447,6 +1473,12 @@ def on_button(arg, message, now):
     if kind == "huy":
         kho.delete(keys.card(cid))
         return "Đã bỏ", ("edit", lambda: "Đã bỏ, không ghi gì.")
+    if kind == "so" and a.get("viec") == "_so":
+        fixed = resolve_amount(a, option)
+        if fixed is None:
+            return "Lựa chọn này đã cũ", None
+        kho.delete(keys.card(cid))
+        return "Đã ghi", ("edit", lambda: chitieu_bot.record_text(fixed, now))
     if kind == "kep" and a.get("viec") == "_chi":  # bấm lần hai mới ghi
         held = risk.held_lines(a["cau"], now.date(), lambda line: chitieu_ctx.parse_line(line, now.date()))
         total = vnd(sum(amount for _, amount, _ in held))

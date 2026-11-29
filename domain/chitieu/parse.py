@@ -5,7 +5,8 @@ from datetime import date, timedelta
 from domain.chitieu.categories import word_pattern
 from domain.chitieu.classify import classify, find_group
 from domain.chitieu.kinds import INCOME, OTHER
-from domain.common.money import parse_amount
+from domain.chitieu.ambiguity import big_purchase
+from domain.common.money import is_bare_small, parse_amount_info
 from domain.common.text import norm, plain
 
 DATE = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?:/(\d{2}|\d{4}))?(?![\d/])")
@@ -106,16 +107,18 @@ def parse_line(line, day, learned, cfg):
     income = line.startswith("+")
     chosen, missing, line = read_tag(line, cfg)
     when, text = parse_date(line.lstrip("+").strip(), day)
-    found = parse_amount(text)
+    found = parse_amount_info(text)
     if not found:
         return None
-    amount, start, end = found
+    amount, start, end, explicit = found
     note = " ".join((text[:start] + " " + text[end:]).split()).strip(" ,.:;-–")
     refund = not income and REFUND.search(plain(note))
     group = INCOME if income else chosen or classify(REFUND.sub(" ", plain(note)) if refund else note, learned, cfg)
     e = {"ngay": when.isoformat(), "tien": amount, "ghichu": note, "nhom": group}
     if refund and group != INCOME:  # "hoàn tiền áo 50k": Mua sắm −50k
         e.update(tien=-amount, hoan=True)
+    if not income and not explicit and is_bare_small(text, start, end) and big_purchase(note):
+        e["_so_mo_ho"] = text[start:end].strip()  # "mua laptop 35": 35k, 350k hay 35tr? hỏi lại, không đoán
     if missing:
         e["_tag"] = missing  # chưa có nhóm tên này: nhắc tạo nhóm
     if chosen and not income:

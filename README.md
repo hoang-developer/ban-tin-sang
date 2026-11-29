@@ -181,8 +181,12 @@ Bấm nút thì mở ngay trong tin đó, có nút ⬅️ Hôm nay để quay l�
 `/taisan`, `/kehoach`, `/hoi`, `/baocao`, `/huongdan`); các lệnh khác vẫn gõ được, xem `/huongdan`.
 Khai báo nhiều thứ một lần: dán nhiều lệnh trong một tin, mỗi lệnh một dòng, bot chạy lần lượt.
 
-Số tiền hiểu được: `35k`, `35.000đ`, `35 nghìn`, `1tr2` (1.200.000đ), `2tr500`, `1,5tr`, `1k5`; số trơn
-dưới 1.000 hiểu là nghìn (`cà phê 35` là 35.000đ). Nhóm có sẵn: Ăn uống, Đi chợ, Đi lại, Nhà cửa và hóa
+Số tiền hiểu được: `35k`, `35.000đ`, `35 nghìn`, `1tr2` (1.200.000đ), `2tr500`, `1,5tr`, `1k5`; cách nói thường:
+`6 chục` (60k), `2 trăm` (200k), `1 lít` (100k), `2 triệu rưỡi`, `1 triệu 5`, `nửa triệu`, `hai triệu`, `5tr 20k`,
+`20 đô` (đổi tạm 25.000đ/đô, ghi chú giữ nguyên «20 đô»). «Chục, trăm, lít» có thể là số lượng (`2 chục trứng 60k`,
+`2 lít xăng 50k`) nên chỉ là số tiền khi câu không có số nào rõ hơn. Số trơn dưới 1.000 hiểu là nghìn (`cà phê 35` là
+35.000đ), riêng khoản mua đồ lớn (laptop, điện thoại, tivi, xe, nhà, vàng…) ghi `mua laptop 35` thì bot hỏi bằng nút
+**35k / 350k / 35tr**, không đoán. Nhóm có sẵn: Ăn uống, Đi chợ, Đi lại, Nhà cửa và hóa
 đơn, Mua sắm, Sức khỏe, Giải trí và du lịch, Học tập, Hiếu hỷ và quà, Gia đình và con cái, Khác, Thu nhập.
 Xếp sai thì bấm **✏️ Đổi nhóm** dưới tin: bot đổi và nhớ, lần sau gặp nội dung đó tự xếp đúng.
 Từ khóa có sẵn của từng nhóm: [domain/chitieu/categories.py](domain/chitieu/categories.py).

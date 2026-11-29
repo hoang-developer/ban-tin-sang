@@ -121,6 +121,9 @@ def respond(text, now, chat=None):
         return BOT_ECHO
     if reason:
         return helper.ask_record(text, reason)
+    unclear = helper.ambiguous_amount(text, now)  # "mua laptop 35": 35k, 350k hay 35tr? hỏi trước
+    if unclear:
+        return unclear
     # khoản lớn, nhiều số tiền, ngày chưa tới: hỏi trước khi ghi. Ngày "dd/mm" chưa rõ thì record_text hỏi ngày trước
     # (thẻ đó đã hiện nguyên tin, bấm chọn là ghi): mỗi lần chỉ một câu hỏi
     if not parse_rules.first_vague_date(text, now.date()) and risk.text_level(
