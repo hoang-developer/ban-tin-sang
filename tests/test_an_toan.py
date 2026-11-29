@@ -113,25 +113,26 @@ class CauHoiNgoaiSo(unittest.TestCase):
             self.assertNotIn("chưa trả lời được", reply, text)
 
 
-class ChuaSua(unittest.TestCase):
-    """Lỗi ghi sai đã tái hiện nhưng chưa sửa (docs/ke-hoach-tro-ly.md, giai đoạn 2). Mỗi ca đánh dấu expectedFailure: khi sửa xong,
-    test báo "unexpected success" thì bỏ dòng đánh dấu để ca thành ca hồi quy thường."""
-
+class SoMoHo(unittest.TestCase):
     def setUp(self):
         h.reset()
         h.at(2026, 11, 20, 10)
 
-    @unittest.expectedFailure
-    def test_so_mo_ho_chuc_khong_ghi_6k(self):  # PR 2.2: "6 chục" = 60.000đ, hoặc hỏi lại
+    def test_so_mo_ho_chuc_khong_ghi_6k(self):  # PR 2.2: "6 chục" = 60.000đ
         h.say("bún bò 6 chục")
-        self.assertNotIn(6_000, [e["tien"] for e in h.month_entries()])
+        self.assertEqual([e["tien"] for e in h.month_entries()], [60_000])
 
-    @unittest.expectedFailure
+
+class ChieuThu(unittest.TestCase):
+    def setUp(self):
+        h.reset()
+        h.at(2026, 11, 20, 10)
+
     def test_me_cho_tien_khong_ghi_la_chi(self):  # PR 2.3: tiền nhận được là thu, hoặc hỏi lại chiều
-        h.say("mẹ cho 500k")
+        text, buttons = h.say("mẹ cho 500k")
         self.assertFalse([e for e in h.month_entries() if e["nhom"] != "thu" and e["tien"] == 500_000])
+        self.assertIn("y:thu:", " ".join(buttons))
 
-    @unittest.expectedFailure
     def test_tang_luong_khong_ghi_la_thu(self):  # PR 2.3: thông tin tăng lương, không phải khoản tiền vừa về
         h.say("tôi vừa được tăng lương lên 25tr")
         self.assertEqual(h.month_entries(), [])

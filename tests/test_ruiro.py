@@ -111,10 +111,10 @@ class TrenBot(unittest.TestCase):
         self.assertIn("Đã ghi 3.000.000đ", text)
 
     def test_ai_hieu_khoan_thu_nho_ghi_ngay(self):
-        h.AI.replies["mẹ cho ít tiền 500k"] = {"viec": "thu", "tien": 500000, "ghi_chu": "mẹ cho"}
-        text, _ = h.say("mẹ cho ít tiền 500k")
-        self.assertIn("Đã ghi 500.000đ", text)
-        self.assertTrue(h.AI.calls)
+        from interface.troly import assistant
+        reply = assistant.advance({"viec": "thu", "tien": 500_000, "ghi_chu": "quà của mẹ"}, h.CHAT, h.CLOCK["now"])
+        self.assertIn("Đã ghi <b>500.000đ</b>", reply[0])  # AI hiểu là khoản thu nhỏ: ghi ngay, không qua thẻ
+        self.assertEqual([(e["tien"], e["nhom"]) for e in h.month_entries()], [(500_000, "thu")])
 
 
 if __name__ == "__main__":

@@ -129,6 +129,11 @@ Bot Telegram riêng để ghi chi tiêu. Nhắn số tiền kèm nội dung, bot
   `tháng sau…`) hay câu hỏi giả định (`nếu mua xe 30tr thì sao`) thì bot **chưa ghi**, hỏi lại bằng thẻ «💸 Ghi là khoản chi /
   ❌ Không ghi». Dán lại tin bot vừa gửi (hoặc cả báo cáo) cũng không bị ghi thành khoản mới. Luật ở
   [domain/chitieu/guard.py](domain/chitieu/guard.py); `định kỳ`, `cố định`, `sắp xếp` không bị nhầm là dự định.
+- **Tiền về không bị ghi thành chi** ([domain/chitieu/direction.py](domain/chitieu/direction.py)): câu nghe như tiền về mà không
+  gõ `+` (`mẹ cho 500k`, `được tặng 300k`, `bán đồ cũ 2tr`, `thanh lý`, `tiền lãi`, `lì xì`) thì bot hỏi «Đây là khoản thu?»
+  với nút 💰 Ghi là khoản thu / 💸 Ghi là chi; `cho mẹ 500k` (mình đưa mẹ) và `trả lãi` vẫn là chi. «Tăng lương lên 25tr» là
+  thông tin về lương, không phải khoản vừa về: bot hỏi có cập nhật lương dự kiến (ngày nhận lương giữ nguyên, cần đã đặt
+  `/luong`). Tin nhiều dòng giữ cách ghi cũ.
 - **Khoản lớn hỏi trước khi ghi** ([domain/chitieu/risk.py](domain/chitieu/risk.py)): khoản chi tới 2 triệu, một số tiền,
   ngày không ở tương lai thì ghi ngay như cũ. Khoản chi trên 2 triệu, một dòng có hai số tiền (`ăn trưa 50k cà phê 30k`),
   ngày chưa tới (`27/12/2026 …`) thì bot hiện thẻ «🧐 Kiểm tra lại trước khi ghi» với số bot đọc được, bấm ✅ mới ghi.
@@ -181,8 +186,12 @@ Bấm nút thì mở ngay trong tin đó, có nút ⬅️ Hôm nay để quay l�
 `/taisan`, `/kehoach`, `/hoi`, `/baocao`, `/huongdan`); các lệnh khác vẫn gõ được, xem `/huongdan`.
 Khai báo nhiều thứ một lần: dán nhiều lệnh trong một tin, mỗi lệnh một dòng, bot chạy lần lượt.
 
-Số tiền hiểu được: `35k`, `35.000đ`, `35 nghìn`, `1tr2` (1.200.000đ), `2tr500`, `1,5tr`, `1k5`; số trơn
-dưới 1.000 hiểu là nghìn (`cà phê 35` là 35.000đ). Nhóm có sẵn: Ăn uống, Đi chợ, Đi lại, Nhà cửa và hóa
+Số tiền hiểu được: `35k`, `35.000đ`, `35 nghìn`, `1tr2` (1.200.000đ), `2tr500`, `1,5tr`, `1k5`; cách nói thường:
+`6 chục` (60k), `2 trăm` (200k), `1 lít` (100k), `2 triệu rưỡi`, `1 triệu 5`, `nửa triệu`, `hai triệu`, `5tr 20k`,
+`20 đô` (đổi tạm 25.000đ/đô, ghi chú giữ nguyên «20 đô»). «Chục, trăm, lít» có thể là số lượng (`2 chục trứng 60k`,
+`2 lít xăng 50k`) nên chỉ là số tiền khi câu không có số nào rõ hơn. Số trơn dưới 1.000 hiểu là nghìn (`cà phê 35` là
+35.000đ), riêng khoản mua đồ lớn (laptop, điện thoại, tivi, xe, nhà, vàng…) ghi `mua laptop 35` thì bot hỏi bằng nút
+**35k / 350k / 35tr**, không đoán. Nhóm có sẵn: Ăn uống, Đi chợ, Đi lại, Nhà cửa và hóa
 đơn, Mua sắm, Sức khỏe, Giải trí và du lịch, Học tập, Hiếu hỷ và quà, Gia đình và con cái, Khác, Thu nhập.
 Xếp sai thì bấm **✏️ Đổi nhóm** dưới tin: bot đổi và nhớ, lần sau gặp nội dung đó tự xếp đúng.
 Từ khóa có sẵn của từng nhóm: [domain/chitieu/categories.py](domain/chitieu/categories.py).

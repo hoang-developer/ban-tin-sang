@@ -19,7 +19,7 @@ from infrastructure import kho
 from repositories import keys
 from domain.chitieu import parse as parse_rules
 from domain.chitieu import flow
-from domain.chitieu import risk
+from domain.chitieu import ambiguity, direction, risk
 from domain.chitieu.kinds import INCOME
 from domain.chitieu.learn import learn_key
 from domain.common.format import vnd
@@ -33,7 +33,9 @@ from interface.chitieu import bot as chitieu_bot
 from interface.chitieu import commands as chitieu_commands
 from interface.chitieu import context as chitieu_ctx
 from interface.chitieu import features
+from domain.luong.salary import Salary
 from repositories.chitieu import ledger as ledger_repo
+from repositories.luong import salary as salary_repo
 from domain.common.dates import WEEKDAYS
 from domain.common.format import vn_num
 from domain.troly.spec import (BEYOND, BEYOND_RE, CARD_SECONDS, CASH_IN, F, FILLER, GOLD_PRICE, NO_SPEND, PERIODS,  # noqa: F401
@@ -1232,6 +1234,67 @@ def ask_record(text, reason, day=None):
             [[("✅ Đúng, ghi", f"y:chi:{cid}"), ("❌ Không ghi", f"y:huy:{cid}")]])
 
 
+def ambiguous_amount(text, now):
+    """Tin có khoản mua sắm lớn ghi số trơn ("mua laptop 35"): thẻ hỏi 35k, 350k hay 35tr; None nếu không có dòng nào mơ hồ."""
+    for line in text.splitlines():
+        e = chitieu_ctx.parse_line(line, now.date())
+        raw = e.get("_so_mo_ho") if e else None
+        if raw:
+            cid = kho.command("INCR", keys.CARD_COUNTER)
+            kho.put(keys.card(cid), {"viec": "_so", "cau": text.strip()[:300], "dong": line, "so": raw}, CARD_SECONDS)
+            opts = ambiguity.choices(raw)
+            quoted = html.escape(line.strip()[:80])
+            return (f"🤔 «{quoted}»: <b>{raw}</b> là bao nhiêu?",
+                    [[(vnd(amount), f"y:so:{cid}:{code}") for code, amount, _ in opts],
+                     [("❌ Không ghi", f"y:huy:{cid}")]])
+    return None
+
+
+def ask_direction(text, now):
+    """Câu nghe như tiền về nhưng không gõ "+" ("mẹ cho 500k", "bán đồ cũ 2tr"), hay thông tin tăng lương: thẻ hỏi chiều tiền, không
+    ghi thẳng thành khoản chi. None nếu không có gì mơ hồ."""
+    line = text.strip()
+    if "\n" in line or line.startswith("+"):
+        return None
+    e = chitieu_ctx.parse_line(line, now.date())
+    if not e:
+        return None
+    cid = None
+    quoted = html.escape(line[:80])
+    if direction.salary_raise(line):
+        cid = kho.command("INCR", keys.CARD_COUNTER)
+        kho.put(keys.card(cid), {"viec": "_luong", "cau": line[:300], "tien": e["tien"]}, CARD_SECONDS)
+        return (f"💼 «{quoted}» nghe như tăng lương, không phải khoản tiền vừa về nên mình chưa ghi. Cập nhật lương dự kiến "
+                f"thành <b>{vnd(e['tien'])}</b>?",
+                [[("💼 Cập nhật lương", f"y:luong:{cid}"), ("❌ Không", f"y:huy:{cid}")]])
+    if e["nhom"] != INCOME and direction.looks_incoming(line):
+        cid = kho.command("INCR", keys.CARD_COUNTER)
+        kho.put(keys.card(cid), {"viec": "_chi", "cau": line[:300]}, CARD_SECONDS)
+        return (f"💰 «{quoted}»: <b>{vnd(e['tien'])}</b> là khoản <b>thu</b> (tiền về) hay khoản chi?",
+                [[("💰 Ghi là khoản thu", f"y:thu:{cid}"), ("💸 Ghi là chi", f"y:chi:{cid}")],
+                 [("❌ Không ghi", f"y:huy:{cid}")]])
+    return None
+
+
+def update_salary(amount):
+    """Cập nhật số tiền lương dự kiến, giữ ngày nhận lương; chưa đặt ngày thì chỉ hướng dẫn."""
+    s = salary_repo.load()
+    if not s:
+        return f"Chưa đặt ngày nhận lương nên mình chưa lưu được. Đặt một lần: /luong <ngày> {vnd(amount)} (ví dụ /luong 10 25tr)"
+    salary_repo.save(Salary(s.day, amount))
+    return f"✅ Lương dự kiến cập nhật thành <b>{vnd(amount)}</b>, vẫn nhắc ngày {s.day} hằng tháng"
+
+
+def resolve_amount(a, option):
+    """Tin với số mơ hồ đã chọn (k | 10 | tr): thay số trơn bằng số có đơn vị."""
+    pick = next((words for code, _, words in ambiguity.choices(a["so"]) if code == option), None)
+    if pick is None:
+        return None
+    raw = re.escape(a["so"])
+    fixed = re.sub(rf"(?<![\w./:,-]){raw}(?![\w./:,-])(?!.*(?<![\w./:,-]){raw}(?![\w./:,-]))", pick, a["dong"], count=1)
+    return a["cau"].replace(a["dong"].strip(), fixed.strip(), 1)
+
+
 def handle(a, text, now, chat):
     """Xử lý một việc AI vừa hiểu. Trả câu trả lời; None nếu là khoản chi thường (ghi như cũ)."""
     job = a["viec"]
@@ -1447,6 +1510,18 @@ def on_button(arg, message, now):
     if kind == "huy":
         kho.delete(keys.card(cid))
         return "Đã bỏ", ("edit", lambda: "Đã bỏ, không ghi gì.")
+    if kind == "so" and a.get("viec") == "_so":
+        fixed = resolve_amount(a, option)
+        if fixed is None:
+            return "Lựa chọn này đã cũ", None
+        kho.delete(keys.card(cid))
+        return "Đã ghi", ("edit", lambda: chitieu_bot.record_text(fixed, now))
+    if kind == "thu" and a.get("viec") == "_chi":  # "mẹ cho 500k": hóa ra là tiền về
+        kho.delete(keys.card(cid))
+        return "Đã ghi thu", ("edit", lambda: chitieu_bot.record_text("+ " + a["cau"], now))
+    if kind == "luong" and a.get("viec") == "_luong":
+        kho.delete(keys.card(cid))
+        return "Đã cập nhật", ("edit", lambda: update_salary(a["tien"]))
     if kind == "kep" and a.get("viec") == "_chi":  # bấm lần hai mới ghi
         held = risk.held_lines(a["cau"], now.date(), lambda line: chitieu_ctx.parse_line(line, now.date()))
         total = vnd(sum(amount for _, amount, _ in held))
