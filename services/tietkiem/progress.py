@@ -5,7 +5,7 @@ Trả kết quả có cấu trúc (domain.tietkiem.progress), không trả chữ
 import sys
 from datetime import date, timedelta
 
-from domain.chitieu.kinds import INCOME
+from domain.chitieu.kinds import NOT_SPEND
 from repositories.chitieu import ledger as ledger_repo
 from domain.no import debt as debt_rules
 from domain.tietkiem import progress as rules
@@ -34,7 +34,7 @@ def first_day(today):
     found = None
     ym = today.replace(day=1)
     for _ in range(24):
-        days = [e["ngay"] for e in ledger_repo.load(ym.strftime("%Y-%m")) if e["nhom"] != INCOME]
+        days = [e["ngay"] for e in ledger_repo.load(ym.strftime("%Y-%m")) if e["nhom"] not in NOT_SPEND]
         if days:
             found = min(days)
         elif found:
@@ -61,7 +61,7 @@ def days_data(cfg, today):
     if today < start:
         return {}, set(), set(), []
     entries = ledger_repo.between(start, today)
-    small, logged, counted = rules.collect_days(cfg, today, entries, debt_group(), INCOME)
+    small, logged, counted = rules.collect_days(cfg, today, entries, debt_group(), NOT_SPEND)
     return small, logged, counted, entries
 
 
@@ -114,7 +114,7 @@ def claim_milestones(p):
 
 def after_record(entries, day):
     """(Progress, Milestones) để thêm dòng dưới tin "Đã ghi"; None nếu chưa cần (chỉ thu nhập, hoặc trước ngày bắt đầu)."""
-    if not any(e["nhom"] != INCOME for e in entries):
+    if not any(e["nhom"] not in NOT_SPEND for e in entries):
         return None
     p = summary(day)
     if day < p.start:
@@ -134,7 +134,7 @@ def mark_no_spend(day_iso, today):
     if not cfg["bat_dau"] <= day_iso <= today.isoformat() or (today - date.fromisoformat(day_iso)).days > 1:
         return NoSpend("ngoai_pham_vi")
     when = "hôm nay" if day_iso == today.isoformat() else "hôm qua"
-    if any(e["ngay"] == day_iso and e["nhom"] != INCOME for e in ledger_repo.load(day_iso[:7])):
+    if any(e["ngay"] == day_iso and e["nhom"] not in NOT_SPEND for e in ledger_repo.load(day_iso[:7])):
         return NoSpend("da_co_chi", when)
     if day_iso not in cfg["khong_tieu"]:
         cfg["khong_tieu"] = sorted(cfg["khong_tieu"] + [day_iso])[-1000:]

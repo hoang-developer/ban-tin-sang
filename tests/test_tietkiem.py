@@ -37,7 +37,7 @@ class Domain(unittest.TestCase):
         cfg = with_defaults({"bat_dau": "2026-11-04", "khong_tieu": ["2026-11-06", "2026-11-01", "2026-11-20"]})
         entries = [entry("2026-11-04", 35_000), entry("2026-11-04", 65_000), entry("2026-11-05", 2_000_000),  # khoản lớn
                    entry("2026-11-05", 500_000, no=True), entry("2026-11-05", 19_000_000, nhom="thu")]  # trả nợ, thu nhập
-        small, logged, counted = collect_days(cfg, D(2026, 11, 10), entries, None, "thu")
+        small, logged, counted = collect_days(cfg, D(2026, 11, 10), entries, None, ("thu", "dau_tu"))
         self.assertEqual(small, {D(2026, 11, 4): 100_000})
         # ngày 5 có chi (khoản lớn, trả nợ) nên là ngày có ghi dù không có chi lặt vặt; thu nhập không tính; khong_tieu chỉ nhận trong [bắt đầu, hôm nay]
         self.assertEqual(logged, {D(2026, 11, 4), D(2026, 11, 5), D(2026, 11, 6)})

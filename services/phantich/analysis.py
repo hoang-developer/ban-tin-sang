@@ -6,7 +6,7 @@ import sys
 from datetime import timedelta
 
 from domain.chitieu import classify, flow
-from domain.chitieu.kinds import INCOME, OTHER
+from domain.chitieu.kinds import INCOME, NOT_SPEND, OTHER
 from domain.common.dates import WEEKDAYS
 from domain.phantich import numbers, query
 from infrastructure import ai
@@ -62,7 +62,7 @@ def reset_daily_groups():
 
 def unusual_data(entries, day):
     """Khoản vừa ghi lớn bất thường so với mức thường của nhóm (trung vị 90 ngày): [(khoản, mức thường)]."""
-    if not any(e["nhom"] not in (INCOME, OTHER) and e["tien"] >= numbers.UNUSUAL_MIN for e in entries):
+    if not any(e["nhom"] not in (*NOT_SPEND, OTHER) and e["tien"] >= numbers.UNUSUAL_MIN for e in entries):
         return []
     ids = {e["id"] for e in entries}
     history = [e for e in spending(ledger_repo.between(day - timedelta(days=90), day)) if e["id"] not in ids]

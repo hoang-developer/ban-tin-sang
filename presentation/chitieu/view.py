@@ -143,6 +143,9 @@ def report_text(data, cfg):
                      + "▇" * max(1, round(amount / top * 10) if top > 0 else 1))
     if repaid:
         lines.append(f"🏦 Trả gốc nợ {short(repaid)} (không tính là chi)")
+    invest = flow.invest(items)
+    if invest:
+        lines.append(f"📈 Đầu tư {'+' if invest > 0 else '−'}{short(abs(invest))} (lãi/lỗ đã chốt khi bán, không tính là thu hay chi)")
     compare = compare_line(total, logged, days, data["prev_total"], data.get("prev_logged", days),
                            (prev_end - prev_start).days + 1, prev_label)
     if compare:

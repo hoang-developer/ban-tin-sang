@@ -1,15 +1,14 @@
-"""Mua bán cổ phiếu, ETF bằng tin nhắn: cập nhật danh mục, tính thuế, lãi/lỗ, ghi lãi vào Thu nhập. Tiền đi/về tài
+"""Mua bán cổ phiếu, ETF bằng tin nhắn: cập nhật danh mục, tính thuế, lãi/lỗ, ghi lãi/lỗ ở dòng Đầu tư. Tiền đi/về tài
 khoản DNSE nếu đã khai báo, không thì tài khoản chính. Câu báo còn nằm trong module này (tách sang presentation sau)."""
 import html
 
-from domain.chitieu.kinds import INCOME
 from domain.common.format import vn_num, vnd
 from domain.common.text import plain
 from domain.taisan import rules
 from domain.taisan.trade import BROKER_FEE, SELL_TAX, parse_trade
-from repositories.chitieu import ledger as ledger_repo
 from repositories.taisan import assets as assets_repo
 from services.taisan import accounts
+from services.taisan.sales import realize
 from services.taisan.prices import prices
 
 
@@ -65,21 +64,18 @@ def trade(text, now, pay_main=True):
     holding["sl"] -= qty
     if holding["sl"] == 0:
         data["items"] = [it for it in data["items"] if it is not holding]
-    data.setdefault("lailo", []).append({"ngay": now.date().isoformat(), "ma": code, "sl": qty, "gia": price,
-                                         "lai": round(gain)})
-    data["lailo"] = data["lailo"][-200:]
+    sale_gain = round(gain)
     lines = [f"💰 Bán {vn_num(qty, 0)} {code} × {vnd(price)} = {vnd(round(value))}",
              f"Thuế 0,1% −{vnd(round(tax))}" + (f" · phí −{vnd(round(fee))}" if fee else "")
              + f" → về <b>{vnd(round(received))}</b>",
              f"Giá vốn {vnd(round(holding.get('gia_von') or price))} → "
              + (f"🟢 <b>lãi {vnd(round(gain))}</b>" if gain >= 0 else f"🔴 <b>lỗ {vnd(round(-gain))}</b>")
              + f" ({gain / cost * 100:+.1f}%)".replace(".", ",")]
-    if gain > 0:  # phần lãi là thu nhập đầu tư; phần vốn chỉ là đổi cổ phiếu ra tiền
-        entry = {"id": ledger_repo.next_id(), "ngay": now.date().isoformat(), "gio": now.strftime("%H:%M"),
-                 "tien": round(gain), "ghichu": f"lãi bán {qty} {code}", "nhom": INCOME,
-                 "khong_tk": True}  # tiền bán đã cộng cả vào tài khoản bên dưới, không cộng lần nữa
-        ledger_repo.save(entry)
-        lines.append("💰 Lãi đã ghi vào Thu nhập")
+    # lãi/lỗ đã chốt ghi ở dòng Đầu tư (có dấu, không phải thu nhập); phần vốn chỉ là đổi cổ phiếu ra tiền
+    realize(data, now, code, qty, price, gain, f"lãi bán {qty} {code}")
+    if sale_gain:
+        lines.append("📈 Lãi đã ghi ở dòng Đầu tư (không tính là thu nhập)" if sale_gain > 0
+                     else "📉 Lỗ đã ghi ở dòng Đầu tư (không tính là chi tiêu)")
     lines.append(f"Còn {vn_num(holding['sl'], 0)} {code}" if holding["sl"] else f"Hết {code}")
     if cash:
         cash["tien"] += round(received)

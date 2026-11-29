@@ -62,15 +62,23 @@ def extra_of(cfg, ym):
     return cfg.get("ke_hoach_them", {}).get(ym, 0)
 
 
+def withdrawn_of(cfg, ym=None):
+    """Tổng tiền đã rút khi bán quỹ chính (cfg["rut"]: {"YYYY-MM": tiền nhận về}), tới hết tháng ym (None: tất cả)."""
+    return sum(v for k, v in cfg.get("rut", {}).items() if ym is None or k <= ym)
+
+
 def target(cfg, ym):
-    """Giá trị kế hoạch của kỳ ym."""
+    """Giá trị kế hoạch của kỳ ym. Tiền đã rút khi bán quỹ chính trừ khỏi kế hoạch, để bán bớt ccq không làm bot bảo mua
+    lại đúng phần vừa bán."""
     value = None
     for m in months(cfg["bat_dau"], ym):
         add = gop_of(cfg, m) + extra_of(cfg, m)
         value = cfg.get("goc", 0) + add if value is None else value * (1 + cfg.get("tang", DEFAULT_TANG)) + add
-    return value or 0
+    return max(0, (value or 0) - withdrawn_of(cfg, ym))
 
 
 def contributed_of(cfg):
-    """Tổng tiền đã góp: góp hằng tháng + khoản góp một lần (tái cơ cấu) + giá trị có sẵn lúc bắt đầu."""
-    return sum(cfg.get("nap", {}).values()) + sum(cfg.get("ngoai", {}).values()) + cfg.get("goc", 0)
+    """Tổng tiền đã góp trừ tiền đã rút: góp hằng tháng + khoản góp một lần (tái cơ cấu) + giá trị có sẵn lúc bắt đầu. Bán
+    bớt ccq thì phần tiền rút ra không làm lãi/lỗ (giá trị − đã góp) nhảy xuống."""
+    return (sum(cfg.get("nap", {}).values()) + sum(cfg.get("ngoai", {}).values()) + cfg.get("goc", 0)
+            - withdrawn_of(cfg))

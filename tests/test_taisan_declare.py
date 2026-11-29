@@ -100,7 +100,7 @@ class DichVu(unittest.TestCase):
         sold = trade.trade("bán 200 FPT giá 110", now)
         self.assertIn("Thuế 0,1% −22.000đ → về <b>21.978.000đ</b>", sold)
         self.assertIn("🟢 <b>lãi", sold)
-        self.assertIn("Lãi đã ghi vào Thu nhập", sold)
+        self.assertIn("Lãi đã ghi ở dòng Đầu tư (không tính là thu nhập)", sold)
         self.assertEqual(next(it for it in self.items() if it["ma"] == "FPT")["sl"], 900)
         self.assertEqual(len(assets_repo.load()["lailo"]), 1)
         self.assertIn("không bán được 5.000", trade.trade("bán 5000 FPT giá 110", now))

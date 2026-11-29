@@ -4,7 +4,7 @@ from datetime import date
 
 from tests import harness as h
 
-from domain.chitieu.kinds import INCOME
+from domain.chitieu.kinds import DAU_TU, INCOME
 from domain.taisan import rules
 from domain.taisan.text import gain_line
 from domain.vang.gold import GoldLot
@@ -59,15 +59,18 @@ class Ban(unittest.TestCase):
         self.assertIn("Bán 1 chỉ vàng = <b>14.000.000đ</b> · vốn 13.000.000đ → 🟢 lãi 1.000.000đ (+7,7%)", text)
         self.assertEqual(self.main_balance(), before + 14_000_000)
         self.assertEqual(round(sum(g.taels for g in gold_repo.load() if g.kind == "sjc"), 2), 0.1)
-        income = [e for e in entries() if e["nhom"] == INCOME]
-        self.assertEqual([(e["tien"], e["khong_tk"]) for e in income], [(1_000_000, True)])  # lãi là thu, không cộng tk lần nữa
+        self.assertEqual([e for e in entries() if e["nhom"] == INCOME], [])  # lãi bán vàng không phải thu nhập
+        invest = [e for e in entries() if e["nhom"] == DAU_TU]
+        self.assertEqual([(e["tien"], e["khong_tk"]) for e in invest], [(1_000_000, True)])  # dòng đầu tư, không cộng tk lần nữa
         self.assertEqual(assets_repo.load()["lailo"][-1]["lai"], 1_000_000)
 
-    def test_ban_vang_loi_thi_khong_ghi_thu(self):
+    def test_ban_vang_loi_ghi_so_am_o_dong_dau_tu(self):
         sales.sell_gold(None, 20_000_000, self.now)
         self.assertEqual(gold_repo.load(), [])
         self.assertEqual([e for e in entries() if e["nhom"] == INCOME], [])
-        self.assertEqual(assets_repo.load()["lailo"][-1]["lai"], 20_000_000 - 26_000_000 - 12_500_000)
+        loss = 20_000_000 - 26_000_000 - 12_500_000
+        self.assertEqual([e["tien"] for e in entries() if e["nhom"] == DAU_TU], [loss])  # lỗ không biến mất
+        self.assertEqual(assets_repo.load()["lailo"][-1]["lai"], loss)
 
     def test_ban_vang_sai(self):
         self.assertIn("Ví chỉ có 3 chỉ, không bán được 10 chỉ", sales.sell_gold(10, 5_000_000, self.now))

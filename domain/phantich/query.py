@@ -5,7 +5,7 @@ from calendar import monthrange
 from datetime import date, timedelta
 
 from domain.chitieu import classify
-from domain.chitieu.kinds import INCOME
+from domain.chitieu.kinds import DAU_TU, INCOME
 from domain.common.text import norm, plain
 
 QUESTION_WORDS = ["bao nhieu", "nhieu nhat", "it nhat", "lon nhat", "may lan", "so voi", "so sanh", "the nao",
@@ -169,6 +169,8 @@ def has_word(note, word):
 
 
 def matches(e, spec):
+    if e["nhom"] == DAU_TU:  # lãi/lỗ đầu tư đã chốt: không phải khoản thu hay chi để hỏi đáp
+        return False
     if spec["thu"] != (e["nhom"] == INCOME):
         return False
     if spec["nhom"] and e["nhom"] not in spec["nhom"]:

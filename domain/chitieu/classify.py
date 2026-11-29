@@ -4,7 +4,7 @@ Nhóm ẩn vẫn giữ tên để khoản cũ hiện đúng."""
 import re
 
 from domain.chitieu.categories import CATEGORIES, KEYWORDS, plain_pattern, word_pattern
-from domain.chitieu.kinds import INCOME, OTHER
+from domain.chitieu.kinds import DAU_TU, INCOME, OTHER
 from domain.common.text import norm, plain
 
 
@@ -21,6 +21,8 @@ def is_debt_payment(note):
 
 def name(code, cfg):
     """Tên nhóm kèm biểu tượng ('🍜 Ăn uống'), kể cả nhóm đã ẩn; mã lạ thì là Khác."""
+    if code == DAU_TU:
+        return "📈 Lãi/lỗ đầu tư"
     return cfg.get("ten", {}).get(code) or CATEGORIES.get(code, CATEGORIES[OTHER])[0]
 
 def bare(label):

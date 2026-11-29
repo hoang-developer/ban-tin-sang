@@ -217,6 +217,9 @@ def on_button(data, message, now):
     if kind == "nx":
         return "AI đang viết nhận xét, chờ chút…", ("send", lambda: features.phantich().commentary(arg, day))
     if kind == "xls":
+        held = commands.protected(arg)
+        if held:
+            return "Dòng đầu tư không xóa tay được", ("send", lambda: held)
         gone = commands.delete(arg)
         return ("Đã xóa" if gone else "Khoản này đã xóa rồi"), ("edit", lambda: commands.lichsu([]))
     refs = refs_in(message)
@@ -252,6 +255,9 @@ def on_button(data, message, now):
             return "Để ở Khác", ("edit", lambda: render(refs, day, message))
         return None, ("edit", lambda: render(refs, day, message))
     if kind == "xoa":
+        held = commands.protected(arg)
+        if held:
+            return "Dòng đầu tư không xóa tay được", ("send", lambda: held)
         gone = commands.delete(arg)
         return ("Đã xóa" if gone else "Khoản này đã xóa rồi"), ("edit", lambda: render(refs, day, message))
     return None, None

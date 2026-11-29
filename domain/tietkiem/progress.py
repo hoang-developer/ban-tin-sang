@@ -42,7 +42,7 @@ def collect_days(cfg, today, entries, debt_group, income_code):
     Ngày có ghi dùng cho chuỗi; ngày tính được (có khoản lặt vặt hoặc bấm không tiêu) dùng cho mốc và số đã bớt."""
     small, logged = {}, set()
     for e in entries:
-        if e["nhom"] == income_code:
+        if e["nhom"] in income_code:  # nhóm không phải chi tiêu (thu nhập, lãi/lỗ đầu tư)
             continue
         d = date.fromisoformat(e["ngay"])
         logged.add(d)

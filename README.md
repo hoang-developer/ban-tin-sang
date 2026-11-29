@@ -297,13 +297,16 @@ ngày, nội dung; bot ghi như tin nhắn thường, vẫn có nút ✏️ đ�
 Code ở [interface/taisan/assets.py](interface/taisan/assets.py) (lệnh, nút) và [services/taisan](services/taisan) (định giá, bán, mua bán cổ phiếu, khai báo).
 
 - **Thu nhập**: `+ lương 25tr`, `+ thưởng 3tr`, `+ cổ tức VNM 1tr2`. Báo cáo chia thu theo loại: lương,
-  thưởng, đầu tư (lãi bán cổ phiếu, cổ tức, lãi tiết kiệm), làm thêm, khác. `/luong 10 25tr`: từ ngày 10
+  thưởng, đầu tư (cổ tức, lãi tiết kiệm), làm thêm, khác. `/luong 10 25tr`: từ ngày 10
   (tối đa 3 ngày) bot hỏi đã nhận lương chưa, bấm nút là ghi.
 - **Mua bán cổ phiếu, ETF**: nhắn `mua 1000 FPT giá 95`, `mua 500 E1VFVN30 giá 33,6` hoặc `bán 500 FPT giá 120` (giá
   nghìn đồng hoặc đồng).
   Mua: cộng vào danh mục, tính giá vốn bình quân. Bán: trừ thuế thu nhập 0,1% giá trị bán (DNSE miễn phí
   giao dịch nên không có phí; công ty khác sửa `BROKER_FEE` trong domain/taisan/trade.py), tính lãi/lỗ so với giá vốn,
-  phần **lãi** ghi vào Thu nhập (phần vốn chỉ là đổi cổ phiếu ra tiền). Có khai báo tài khoản tiền tên
+  lãi/lỗ ghi thành một dòng **Đầu tư** có dấu (lãi dương, lỗ âm; phần vốn chỉ là đổi cổ phiếu ra tiền). Dòng này
+  không phải thu nhập (không vào chia lương, mức tiêu) cũng không phải chi: báo cáo có dòng riêng «📈 Đầu tư +904k».
+  Bán quỹ, bán vàng cũng vậy (lô vàng chưa ghi giá vốn thì chưa tính lãi/lỗ, bot nhắc khai báo). Dòng này không xóa
+  tay được (`/xoa` hướng dẫn cách sửa). Có khai báo tài khoản tiền tên
   "DNSE" (`/taisan tien DNSE 50tr`) thì bot tự trừ/cộng tiền trong đó. Mua cổ phiếu không tính là khoản chi.
 - **Tài sản** (`/taisan`, `/taisan huongdan` xem cách khai báo):
 

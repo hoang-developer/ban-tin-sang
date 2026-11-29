@@ -25,7 +25,7 @@ ASSETS = "chitieu:taisan"  # {"items": [...], "dem": số đã cấp, "lailo": [
 ASSET_HISTORY = "chitieu:taisan:lichsu"  # hash: ngày -> {"rong": tài sản ròng, "loai": {loại: giá trị}}
 GOLD = "vivang"  # ví vàng, dùng chung với bot bản tin: [{"loai": "sjc"|"nhan", "luong": lượng, "gia": triệu/lượng}]
 SALARY = "chitieu:luong"  # {"ngay": ngày nhận lương, "tien": số tiền}
-FUND = "chitieu:dautu"  # cấu hình đầu tư quỹ mở định kỳ (mã quỹ, kế hoạch, lệnh)
+FUND = "chitieu:dautu"  # cấu hình đầu tư quỹ mở định kỳ (mã quỹ, kế hoạch, lệnh, "rut": tiền đã rút khi bán quỹ chính)
 RESERVE = "chitieu:duphong"  # {"thang": số tháng mục tiêu, "han": đạt trong bao nhiêu tháng, "bat_dau": ngày, "chi": tự đặt,
 #                              "nap": {"YYYY-MM": tổng đã nạp trong tháng}}
 PLAN_SETTINGS = "chitieu:kehoach"  # {"tieu_du": phần dư sau chia lương được phép tiêu, 0..1; mặc định 0}

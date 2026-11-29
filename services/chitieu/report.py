@@ -1,7 +1,7 @@
 """Số liệu báo cáo chi tiêu một kỳ: các khoản, kỳ trước để so sánh, tiến độ ngân sách (chỉ báo cáo tháng này)."""
 from domain.chitieu import period as periods
 from domain.chitieu import flow
-from domain.chitieu.kinds import INCOME
+from domain.chitieu.kinds import NOT_SPEND
 from repositories.chitieu import groups as groups_repo
 from repositories.chitieu import ledger as ledger_repo
 from services.chitieu import budget
@@ -9,7 +9,7 @@ from services.chitieu import budget
 
 def logged_days(items):
     """Số ngày có ghi ít nhất một khoản chi (không tính thu nhập): để báo cáo nói rõ "ghi N/M ngày"."""
-    return len({e["ngay"] for e in items if e["nhom"] != INCOME})
+    return len({e["ngay"] for e in items if e["nhom"] not in NOT_SPEND})
 
 
 def report_data(kind, day):

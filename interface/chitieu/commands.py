@@ -9,7 +9,7 @@ import sys
 
 from domain.chitieu import classify as classify_rules
 from domain.chitieu import labels
-from domain.chitieu.kinds import INCOME, OTHER
+from domain.chitieu.kinds import DAU_TU, INCOME, OTHER
 from domain.chitieu.learn import pending
 from domain.chitieu.refs import ref
 from domain.common.format import vnd
@@ -51,8 +51,19 @@ def lichsu(args):
     buttons = [(f"❌ {i}", f"xls:{ref(e)}") for i, e in enumerate(items, 1)]
     return "\n".join(lines), [buttons[i:i + 5] for i in range(0, len(buttons), 5)]
 
+INVEST_KEPT = ("📈 Dòng lãi/lỗ đầu tư do bot ghi khi bạn bán cổ phiếu, quỹ, vàng nên không xóa tay được: xóa riêng dòng này "
+               "làm lãi/lỗ lệch với danh mục. Bán nhầm thì ghi lại giao dịch mua tương ứng (ví dụ «mua 100 FPT giá 96»); "
+               "sai số liệu tài sản thì sửa ở /taisan. Hoàn tác trọn một giao dịch sẽ có ở bản sau.")
+
+
+def protected(reference):
+    """Câu giải thích nếu khoản này không được xóa tay (dòng lãi/lỗ đầu tư), None nếu xóa được."""
+    e = ledger.find(reference)
+    return INVEST_KEPT if e and e["nhom"] == DAU_TU else None
+
+
 def delete(reference):
-    """Xóa một khoản; trả về khoản đã xóa, None nếu đã xóa từ trước."""
+    """Xóa một khoản; trả về khoản đã xóa, None nếu đã xóa từ trước. Dòng lãi/lỗ đầu tư không xóa (protected())."""
     from interface.chitieu import features
     gone = ledger.find(reference)
     if gone:
@@ -68,6 +79,9 @@ def xoa_cuoi(args):
     items = ledger.recent(today(), 1)
     if not items:
         return "Chưa có khoản nào để xóa"
+    held = protected(ref(items[0]))
+    if held:
+        return held
     gone = delete(ref(items[0]))
     return f"🗑 Đã xóa: {entry_text(gone, today())}"
 
@@ -216,7 +230,7 @@ def xuat(args):
     writer.writerow(["Ngày", "Giờ", "Số tiền", "Thu/Chi", "Nhóm", "Ghi chú"])
     for e in items:
         writer.writerow([f"{e['ngay'][8:]}/{e['ngay'][5:7]}/{e['ngay'][:4]}", e.get("gio", ""), e["tien"],
-                         "Thu" if e["nhom"] == INCOME else "Chi", bare(name(e["nhom"])), e["ghichu"]])
+                         "Thu" if e["nhom"] == INCOME else "Đầu tư" if e["nhom"] == DAU_TU else "Chi", bare(name(e["nhom"])), e["ghichu"]])
     # BOM để Excel nhận đúng tiếng Việt
     return {"file": ("\ufeff" + buf.getvalue()).encode("utf-8"), "name": f"chitieu-{year}-{month:02d}.csv",
             "caption": f"Chi tiêu tháng {month}/{year}: {len(items)} khoản"}
