@@ -23,8 +23,17 @@ def add(text, now):
     for e in entries:
         e["id"] = ledger_repo.next_id()
         e["gio"] = now.strftime("%H:%M")
+        e["luc"] = now.isoformat(timespec="seconds")  # lúc ghi (ngày "ngay" có thể là ngày khác): nút ↩️ Hoàn tác dùng được 24 giờ
         ledger_repo.save(e)
     return entries
+
+
+def latest(day):
+    """Khoản ghi sau cùng (mã lớn nhất) của tháng này và tháng trước, None nếu chưa có khoản nào. Khác recent(): khoản ghi bù
+    ngày cũ ("hôm qua phở 50k") vẫn là khoản vừa ghi."""
+    prev = (day.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    items = ledger_repo.load(prev) + ledger_repo.load(day.strftime("%Y-%m"))
+    return max(items, key=lambda e: e["id"], default=None)
 
 
 def recent(day, limit):

@@ -15,8 +15,8 @@ from infrastructure import ai as ai_client
 from interface import common
 from interface.chitieu import commands, features
 from interface.chitieu import context as chitieu_ctx
-from interface.chitieu.context import (CHI_BUTTONS, REPORT_BUTTONS, SORT_TITLE, entries_message, groups, name,
-                                       report, reset, today)
+from interface.chitieu.context import (CHI_BUTTONS, REPORT_BUTTONS, SORT_TITLE, entries_message, entry_text, groups,
+                                       name, report, reset, today)
 from presentation.chitieu.view import BOT_ECHO, NEED_STORE
 from repositories.chitieu import groups as groups_repo
 from repositories.chitieu import ledger as ledger_repo
@@ -262,6 +262,11 @@ def on_button(data, message, now):
         held = commands.protected(arg)
         if held:
             return "Dòng đầu tư không xóa tay được", ("send", lambda: held)
+        if commands.undo_expired(arg, now):
+            return "Quá 24 giờ, xóa tay ở /lichsu", None
         gone = commands.delete(arg)
+        if gone and not [e for e in map(ledger.find, refs) if e]:  # xóa hết: hiện khoản vừa hoàn tác, kèm nút ghi lại
+            text = f"↩️ Đã hoàn tác: {entry_text(gone, day)}"
+            return "Đã xóa", ("edit", lambda: (text, commands.restore_button(gone)) if not gone.get("no") else text)
         return ("Đã xóa" if gone else "Khoản này đã xóa rồi"), ("edit", lambda: render(refs, day, message))
     return None, None

@@ -1516,6 +1516,12 @@ def on_button(arg, message, now):
             return "Lựa chọn này đã cũ", None
         kho.delete(keys.card(cid))
         return "Đã ghi", ("edit", lambda: chitieu_bot.record_text(fixed, now))
+    if kind == "kp" and a.get("viec") == "_xoa":  # "🔁 Ghi lại": khôi phục khoản vừa xóa nhầm
+        kho.delete(keys.card(cid))
+        e = a["e"]
+        if not ledger_repo.find(e["ngay"][:7], e["id"]):
+            ledger_repo.save(e)
+        return "Đã ghi lại", ("edit", lambda: chitieu_ctx.entries_message([e], now.date()))
     if kind == "thu" and a.get("viec") == "_chi":  # "mẹ cho 500k": hóa ra là tiền về
         kho.delete(keys.card(cid))
         return "Đã ghi thu", ("edit", lambda: chitieu_bot.record_text("+ " + a["cau"], now))

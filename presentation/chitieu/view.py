@@ -70,12 +70,12 @@ def entries_message(entries, day, cfg, budget_notes, sorting=False, focus=None, 
     elif len(entries) == 1:
         e = entries[0]
         lines = [f"✅ Đã ghi {entry_text(e, day, cfg)}"]
-        rows = [[("✏️ Đổi nhóm", f"doi:{ref(e)}"), ("❌ Xóa", f"xoa:{ref(e)}")]]
+        rows = [[("✏️ Đổi nhóm", f"doi:{ref(e)}"), ("↩️ Hoàn tác", f"xoa:{ref(e)}")]]
     else:
         total = flow.spent(entries, flow.debt_group_of(cfg))
         lines = [f"✅ Đã ghi {len(entries)} khoản" + (f", chi <b>{vnd(total)}</b>" if total else "")]
         lines += [f"{i}. {entry_text(e, day, cfg)}" for i, e in enumerate(entries, 1)]
-        rows = [[(f"✏️ {i}. {e['ghichu'][:12] or vnd(e['tien'])}", f"doi:{ref(e)}"), (f"❌ {i}", f"xoa:{ref(e)}")]
+        rows = [[(f"✏️ {i}. {e['ghichu'][:12] or vnd(e['tien'])}", f"doi:{ref(e)}"), (f"↩️ {i}", f"xoa:{ref(e)}")]
                 for i, e in enumerate(entries, 1)]
     if ask:
         rows = with_picker(rows, ref(ask), cfg, "📦 Để ở Khác" if pending(ask) else "↩️ Thôi")

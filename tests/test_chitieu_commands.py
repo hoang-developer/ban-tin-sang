@@ -60,7 +60,9 @@ class Lenh(unittest.TestCase):
         last = ledger.recent(DAY, 1)[0]
         self.assertEqual(commands.delete(f"2026-10:{last['id']}")["id"], last["id"])
         self.assertIsNone(commands.delete(f"2026-10:{last['id']}"))  # xóa lại: đã xóa từ trước
-        self.assertIn("🗑 Đã xóa:", commands.xoa_cuoi([]))
+        text, rows = commands.xoa_cuoi([])
+        self.assertIn("🗑 Đã xóa khoản ghi sau cùng:", text)
+        self.assertTrue(rows[0][0][1].startswith("y:kp:"))  # nhấn nhầm thì ghi lại được
         h.reset()
         h.at(2026, 10, 20, 10)
         self.assertIn("Chưa có khoản nào", commands.lichsu([]))
