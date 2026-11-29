@@ -6,6 +6,7 @@ import io
 import json
 import re
 import sys
+from datetime import datetime
 
 from domain.chitieu import classify as classify_rules
 from domain.chitieu import labels
@@ -16,6 +17,9 @@ from domain.common.format import vnd
 from domain.common.money import parse_amount
 from domain.common.text import plain
 from infrastructure import ai as ai_client
+from infrastructure import kho
+from interface import common
+from repositories import keys
 from interface.chitieu.context import (BACK, REPORT_BUTTONS, bare, budget_label, budget_lines,  # noqa: F401
                                        budget_status, config, entries_message, entry_text, find_group, groups, name,
                                        report, save_config, today)
@@ -62,6 +66,26 @@ def protected(reference):
     return INVEST_KEPT if e and e["nhom"] == DAU_TU else None
 
 
+UNDO_SECONDS = 24 * 3600  # nút ↩️ Hoàn tác dưới tin "Đã ghi" dùng được 24 giờ; sau đó xóa tay ở /lichsu
+
+
+def undo_expired(reference, now):
+    """Khoản ghi đã quá 24 giờ nên nút ↩️ Hoàn tác không còn dùng (khoản cũ chưa có giờ ghi thì vẫn dùng được)."""
+    e = ledger.find(reference)
+    if not e or not e.get("luc"):
+        return False
+    return (now - datetime.fromisoformat(e["luc"])).total_seconds() > UNDO_SECONDS
+
+
+def restore_button(gone):
+    """Hàng nút "🔁 Ghi lại" sau khi xóa một khoản (nhấn nhầm thì khôi phục được); None nếu khoản trả nợ (đã hoàn dư nợ)."""
+    if gone.get("no"):
+        return None
+    cid = kho.command("INCR", keys.CARD_COUNTER)
+    common.put_card(cid, {"viec": "_xoa", "e": gone})
+    return [[("🔁 Ghi lại", f"y:kp:{cid}")]]
+
+
 def delete(reference):
     """Xóa một khoản; trả về khoản đã xóa, None nếu đã xóa từ trước. Dòng lãi/lỗ đầu tư không xóa (protected())."""
     from interface.chitieu import features
@@ -76,14 +100,16 @@ def delete(reference):
     return gone
 
 def xoa_cuoi(args):
-    items = ledger.recent(today(), 1)
-    if not items:
+    last = ledger.latest(today())  # khoản ghi sau cùng, kể cả khi ghi bù ngày cũ
+    if not last:
         return "Chưa có khoản nào để xóa"
-    held = protected(ref(items[0]))
+    held = protected(ref(last))
     if held:
         return held
-    gone = delete(ref(items[0]))
-    return f"🗑 Đã xóa: {entry_text(gone, today())}"
+    gone = delete(ref(last))
+    text = f"🗑 Đã xóa khoản ghi sau cùng: {entry_text(gone, today())}"
+    buttons = restore_button(gone)
+    return (text, buttons) if buttons else text
 
 def ngansach(args):
     usage = ("Đặt ngân sách tháng: /ngansach ăn uống 3tr · /ngansach tổng 15tr\n"

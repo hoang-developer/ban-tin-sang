@@ -15,8 +15,8 @@ from infrastructure import ai as ai_client
 from interface import common
 from interface.chitieu import commands, features
 from interface.chitieu import context as chitieu_ctx
-from interface.chitieu.context import (CHI_BUTTONS, REPORT_BUTTONS, SORT_TITLE, entries_message, groups, name,
-                                       report, reset, today)
+from interface.chitieu.context import (CHI_BUTTONS, REPORT_BUTTONS, SORT_TITLE, entries_message, entry_text, groups,
+                                       name, report, reset, today)
 from presentation.chitieu.view import BOT_ECHO, NEED_STORE
 from repositories.chitieu import groups as groups_repo
 from repositories.chitieu import ledger as ledger_repo
@@ -97,6 +97,9 @@ def respond(text, now, chat=None):
     pending = helper.on_reply(text, now, chat)  # bot đang hỏi dở, hoặc đang chờ lời sửa một thẻ
     if pending is not None:
         return pending
+    short = helper.short_reply(text, now, chat)  # "ok", "thôi"... áp cho thẻ vừa hiện như bấm nút
+    if short is not None:
+        return short
     traded = features.taisan().trade(text, now)  # "mua 1000 FPT giá 95", "bán 500 FPT giá 120"
     if traded:
         return traded
@@ -106,6 +109,9 @@ def respond(text, now, chat=None):
     known = helper.quick(text, now)  # "hôm nay không tiêu gì": hiểu bằng luật, không cần AI
     if known is not None:
         return known
+    edited = helper.quick_edit(text, now)  # "sửa thành 40k" ngay sau khi ghi: sửa khoản vừa ghi, không ghi khoản mới
+    if edited is not None:
+        return edited
     question = features.phantich().is_question(text)
     # Chỉ câu hỏi nói về khoản chi/thu đã ghi mới vào sổ chi tiêu; câu hỏi khác ("bitcoin giá bao nhiêu") để AI hiểu,
     # AI bận thì nói thật là chưa trả lời được, không đem tổng chi ra đáp
@@ -227,6 +233,12 @@ def on_button(data, message, now):
         gone = commands.delete(arg)
         return ("Đã xóa" if gone else "Khoản này đã xóa rồi"), ("edit", lambda: commands.lichsu([]))
     refs = refs_in(message)
+    if kind == "sua":
+        reference, _, field = arg.rpartition(":")
+        if field not in ("tien", "ngay") or not ledger.find(reference):
+            return "Khoản này đã xóa rồi", ("edit", lambda: render(refs, day, message))
+        chat = (message.get("chat") or {}).get("id")
+        return None, ("send", lambda: features.troly().ask_edit(reference, field, chat))
     if kind == "doi":
         return "Chọn nhóm đúng cho khoản này", ("edit", lambda: render(refs, day, message, focus=arg))
     if kind == "nhom":
@@ -262,6 +274,11 @@ def on_button(data, message, now):
         held = commands.protected(arg)
         if held:
             return "Dòng đầu tư không xóa tay được", ("send", lambda: held)
+        if commands.undo_expired(arg, now):
+            return "Quá 24 giờ, xóa tay ở /lichsu", None
         gone = commands.delete(arg)
+        if gone and not [e for e in map(ledger.find, refs) if e]:  # xóa hết: hiện khoản vừa hoàn tác, kèm nút ghi lại
+            text = f"↩️ Đã hoàn tác: {entry_text(gone, day)}"
+            return "Đã xóa", ("edit", lambda: (text, commands.restore_button(gone)) if not gone.get("no") else text)
         return ("Đã xóa" if gone else "Khoản này đã xóa rồi"), ("edit", lambda: render(refs, day, message))
     return None, None

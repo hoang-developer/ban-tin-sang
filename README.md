@@ -129,6 +129,18 @@ Bot Telegram riêng để ghi chi tiêu. Nhắn số tiền kèm nội dung, bot
   `tháng sau…`) hay câu hỏi giả định (`nếu mua xe 30tr thì sao`) thì bot **chưa ghi**, hỏi lại bằng thẻ «💸 Ghi là khoản chi /
   ❌ Không ghi». Dán lại tin bot vừa gửi (hoặc cả báo cáo) cũng không bị ghi thành khoản mới. Luật ở
   [domain/chitieu/guard.py](domain/chitieu/guard.py); `định kỳ`, `cố định`, `sắp xếp` không bị nhầm là dự định.
+- **Trả lời ngắn với thẻ**: gõ `ok`, `đúng`, `đúng rồi`, `ghi đi` thì bot làm như bấm ✅ trên thẻ gần nhất (hiện trong 30 phút,
+  chưa xử lý); gõ `nhầm`, `thôi`, `hủy`, `bỏ`, `không` thì bỏ thẻ đó. Thẻ phải chọn giữa nhiều nút (thu hay chi, 35k / 350k /
+  35tr) thì bot nói rõ phải bấm nút, không đoán; số rất lớn (từ 50 triệu) gõ `ok` hai lần như bấm hai lần. Không có thẻ nào
+  đang chờ thì tin `ok` xử lý như tin thường.
+- **Sửa khoản đã ghi**: bấm ✏️ dưới tin «Đã ghi» rồi chọn nhóm, hoặc 💵 Sửa số tiền / 📅 Sửa ngày và nhắn giá trị đúng (`40k`,
+  `hôm qua`, `18/11`). Ngay sau khi ghi (trong 15 phút) nhắn `sửa thành 40k`, `sửa ngày 18/11` hay `nhầm, 40k` thì bot sửa khoản vừa
+  ghi chứ không ghi khoản mới; quá 15 phút bot nói rõ chưa có khoản nào để sửa nhanh (không ghi «sửa thành 40k» thành một
+  khoản chi). Sửa sang ngày của tháng khác thì khoản chuyển sang sổ tháng đó. Khoản trả nợ gắn sổ nợ không đổi số tiền
+  được (↩️ Hoàn tác rồi ghi lại để dư nợ tính đúng); dòng lãi/lỗ đầu tư không sửa tay.
+- **Hoàn tác**: dưới tin «Đã ghi» có nút ↩️ Hoàn tác xóa đúng khoản đó (theo mã khoản, không phải "khoản cuối", nên vẫn đúng
+  khi đã ghi thêm khoản khác sau), dùng được 24 giờ kể từ lúc ghi; sau đó xóa tay ở `/lichsu`. Xóa xong có nút 🔁 Ghi
+  lại để khôi phục (trừ khoản trả nợ đã hoàn dư nợ). Dòng lãi/lỗ đầu tư không hoàn tác bằng nút này.
 - **Tiền về không bị ghi thành chi** ([domain/chitieu/direction.py](domain/chitieu/direction.py)): câu nghe như tiền về mà không
   gõ `+` (`mẹ cho 500k`, `được tặng 300k`, `bán đồ cũ 2tr`, `thanh lý`, `tiền lãi`, `lì xì`) thì bot hỏi «Đây là khoản thu?»
   với nút 💰 Ghi là khoản thu / 💸 Ghi là chi; `cho mẹ 500k` (mình đưa mẹ) và `trả lãi` vẫn là chi. «Tăng lương lên 25tr» là
@@ -222,7 +234,7 @@ Báo cáo nhắc số khoản chưa rõ nhóm. `/nhom` cho xem các nhóm, nhóm
 | `/homnay`, `/tuan`, `/thang` | Báo cáo nhanh; `/thang 10` cho tháng 10. Có tổng chi, từng nhóm, so với kỳ trước, thu, khoản lớn nhất. **Trả gốc nợ** (trả thẻ, trả góp, khoản gắn sổ nợ, nhóm Trả nợ) hiện dòng riêng, không tính là chi |
 | `/ngansach` | Ngân sách tháng: `/ngansach ăn uống 3tr`, `/ngansach tổng 15tr`, bỏ: `/ngansach ăn uống 0`. Ghi khoản mới thì bot báo ⚠️ khi quá 80%, 🚨 khi vượt |
 | `/lichsu` | 10 khoản gần nhất, bấm ❌ để xóa |
-| `/xoa` | Xóa khoản vừa ghi |
+| `/xoa` | Xóa khoản ghi sau cùng (kể cả khi vừa ghi bù ngày cũ), có nút 🔁 Ghi lại nếu xóa nhầm |
 | `/xuat` | File CSV mở bằng Excel; `/xuat 10` cho tháng 10 |
 | `/nhom` | Các nhóm, từ khóa; tự tạo nhóm, thêm từ khóa (xem dưới) |
 | `/chuaxep` | Xếp nhóm các khoản đang ở Khác |
