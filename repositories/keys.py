@@ -29,7 +29,7 @@ FUND = "chitieu:dautu"  # cấu hình đầu tư quỹ mở định kỳ (mã qu
 RESERVE = "chitieu:duphong"  # {"thang": số tháng mục tiêu, "han": đạt trong bao nhiêu tháng, "bat_dau": ngày, "chi": tự đặt,
 #                              "nap": {"YYYY-MM": tổng đã nạp trong tháng}}
 PLAN_SETTINGS = "chitieu:kehoach"  # {"tieu_du": phần dư sau chia lương được phép tiêu, 0..1; mặc định 0}
-SAVINGS = "chitieu:tietkiem"  # {"moc", "bat_dau", "khong_tieu": [ngày ISO], "nhac": bool, "da_chuyen": đồng}
+SAVINGS = "chitieu:tietkiem"  # {"moc", "moc_tay", "bat_dau", "khong_tieu": [ngày ISO], "nhac": bool, "da_chuyen": đồng, "chuyen_ky"}
 RECONCILE = "chitieu:doichieu"  # {"YYYY-MM": {"muc": {id: {...}}}}
 OWNERS = "chitieu:chutk"  # [tên chủ tài khoản bot đã nhận ra từ ảnh]
 KEYBOARD_FLAG = "chitieu:banphim:2"  # đã gửi hàng nút cố định bản 4 mục chưa

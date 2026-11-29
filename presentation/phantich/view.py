@@ -50,6 +50,22 @@ def budget_line(code, b, cfg):
         return f"🟡 {label}: ~{short(projected)}/{short(limit)}{when}"
     return f"🟢 {label}: ~{short(projected)}/{short(limit)}"
 
+ROUGH_DAYS, MIN_DAYS = 7, 3  # dưới 7 ngày dữ liệu: "ước rất thô"; dưới 3 ngày: chưa dự báo cả tháng
+
+
+def month_line(f):
+    """Dòng "Cả tháng": đủ dữ liệu thì kèm so với tháng trước; ít ngày ghi thì nói là ước rất thô, ít hơn nữa thì chưa dự báo."""
+    seen = f["history"]
+    if seen < MIN_DAYS:
+        return f"➡️ Chưa đủ ngày ghi để dự báo cả tháng (mới {seen} ngày dữ liệu, cần từ {MIN_DAYS})"
+    if seen < ROUGH_DAYS:
+        return f"➡️ Cả tháng ~<b>{short(f['projected'])}</b> (ước rất thô: mới {seen} ngày dữ liệu)"
+    compare = ""
+    if f["prev_total"]:
+        change = (f["projected"] - f["prev_total"]) / f["prev_total"] * 100
+        compare = f" · tháng trước {short(f['prev_total'])} {trend(change)}"
+    return f"➡️ Cả tháng ~<b>{short(f['projected'])}</b>{compare}"
+
 def forecast_view(f, day, spend_lines, cfg):
     """Màn hình /dubao tatca: dự báo cả tháng; spend_lines(): hàm trả các dòng \"mỗi ngày được tiêu\" (gọi khi cần)."""
     lines = [f"🔮 <b>Dự báo tháng {day.month}</b> · còn {f['left']} ngày"]
@@ -59,11 +75,7 @@ def forecast_view(f, day, spend_lines, cfg):
     if f["upcoming"]:
         lines.append("⏳ Sắp tới (tháng trước có): " + " · ".join(
             f"{note_of(e, cfg)} {short(e['tien'])} ({e['ngay'][8:]})" for e in f["upcoming"][:4]))
-    compare = ""
-    if f["prev_total"]:
-        change = (f["projected"] - f["prev_total"]) / f["prev_total"] * 100
-        compare = f" · tháng trước {short(f['prev_total'])} {trend(change)}"
-    lines.append(f"➡️ Cả tháng ~<b>{short(f['projected'])}</b>{compare}")
+    lines.append(month_line(f))
     lines += spend_lines()
     budgets = [budget_line(code, b, cfg) for code, b in f["budgets"].items()]
     if budgets:
@@ -82,13 +94,10 @@ def daily_view(f, day, spend_lines, cfg):
     parts = " · ".join(f"{classify.name(c, cfg).split()[0]} {short(r)}" for c, r in f["rates"].items() if r)
     lines.append(f"💸 Đã chi <b>{short(f['spent'])}</b> · hôm nay {short(f['today'])}")
     lines.append(f"📈 ~<b>{short(f['rate'])}</b>/ngày" + (f" ({parts})" if parts else ""))
-    compare = ""
-    if f["prev_total"]:
-        change = (f["projected"] - f["prev_total"]) / f["prev_total"] * 100
-        compare = f" · tháng trước {short(f['prev_total'])} {trend(change)}"
-    lines.append(f"➡️ Cả tháng ~<b>{short(f['projected'])}</b>{compare}")
+    lines.append(month_line(f))
     if f["room"]:
-        over = f" · 🔴 dự báo vượt {short(f['projected'] - f['budget'])}" if f["projected"] > f["budget"] else ""
+        over = (f" · 🔴 dự báo vượt {short(f['projected'] - f['budget'])}"
+                if f["projected"] > f["budget"] and f["history"] >= MIN_DAYS else "")
         lines.append(kehoach.room_text(*f["room"], bold=True, what=f"ngân sách {short(f['budget'])}") + over)
     else:
         lines += spend_lines()

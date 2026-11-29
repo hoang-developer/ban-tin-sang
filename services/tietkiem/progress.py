@@ -7,6 +7,7 @@ from datetime import date, timedelta
 
 from domain.chitieu.kinds import INCOME
 from repositories.chitieu import ledger as ledger_repo
+from domain.no import debt as debt_rules
 from domain.tietkiem import progress as rules
 from domain.tietkiem.progress import InvestMove, Milestones, NoSpend, PeriodInfo
 from domain.dautu.plan import is_active
@@ -16,6 +17,7 @@ from repositories.tietkiem import progress as progress_repo
 from services.dautu import market as dautu_market
 from services.dautu import orders as dautu_orders
 from services.duphong import reserve as reserve_service
+from services.kehoach import plan as kehoach_service
 from services.no import debt as debt_service
 
 
@@ -27,14 +29,55 @@ def debt_group():
         return None
 
 
+def first_day(today):
+    """Ngày có khoản chi đầu tiên trong sổ (tìm lùi tối đa 24 tháng); None nếu sổ chưa có khoản chi nào."""
+    found = None
+    ym = today.replace(day=1)
+    for _ in range(24):
+        days = [e["ngay"] for e in ledger_repo.load(ym.strftime("%Y-%m")) if e["nhom"] != INCOME]
+        if days:
+            found = min(days)
+        elif found:
+            break  # đã qua tháng cũ nhất có sổ
+        ym = (ym - timedelta(days=1)).replace(day=1)
+    return date.fromisoformat(found) if found else None
+
+
+def config(today):
+    """Cấu hình tiết kiệm có ngày bắt đầu: chưa đặt thì lấy ngày ghi đầu tiên của chính bạn (và nhớ lại)."""
+    cfg = progress_repo.load()
+    if not cfg["bat_dau"]:
+        first = first_day(today)
+        if not first:
+            return {**cfg, "bat_dau": today.isoformat(), "_chua_ghi": True}  # chưa ghi gì: chưa nhớ, khoản đầu tiên mới tính
+        cfg["bat_dau"] = first.isoformat()
+        progress_repo.save(cfg)
+    return cfg
+
+
 def days_data(cfg, today):
-    """({ngày: chi lặt vặt}, {ngày có ghi}, các khoản từ ngày bắt đầu) tới hết hôm nay."""
+    """({ngày: chi lặt vặt}, {ngày có ghi}, {ngày tính được}, các khoản từ ngày bắt đầu) tới hết hôm nay."""
     start = date.fromisoformat(cfg["bat_dau"])
     if today < start:
-        return {}, set(), []
+        return {}, set(), set(), []
     entries = ledger_repo.between(start, today)
-    small, logged = rules.collect_days(cfg, today, entries, debt_group(), INCOME)
-    return small, logged, entries
+    small, logged, counted = rules.collect_days(cfg, today, entries, debt_group(), INCOME)
+    return small, logged, counted, entries
+
+
+def plan_movable(cfg, day):
+    """Phần dư của kế hoạch chia lương tháng này chưa chuyển đi (làm tròn xuống 100k): thu − nợ − chi tiêu dự kiến − quỹ dự
+    phòng − đầu tư, trừ số đã chuyển bằng nút trong tháng. Chưa biết thu (chưa ghi lương, chưa có /luong) thì 0."""
+    try:
+        n = kehoach_service.numbers(day)
+    except Exception as e:
+        print(f"[lỗi] phần dư kế hoạch cho /tietkiem: {e!r}", file=sys.stderr)
+        return 0
+    left = n["left"]
+    if not left or left <= 0:
+        return 0
+    moved = cfg["chuyen_ky"]["tien"] if cfg.get("chuyen_ky") and cfg["chuyen_ky"].get("ky") == n["ym"] else 0
+    return max(0, int(left) - moved) // 100_000 * 100_000
 
 
 def real_saved(cfg, entries):
@@ -56,9 +99,11 @@ def real_saved(cfg, entries):
 
 def summary(today, cfg=None):
     """Progress của ngày today."""
-    cfg = cfg or progress_repo.load()
-    small, logged, entries = days_data(cfg, today)
-    return rules.build_progress(cfg, today, small, logged, real_saved(cfg, entries))
+    cfg = cfg or config(today)
+    small, logged, counted, entries = days_data(cfg, today)
+    p = rules.build_progress(cfg, today, small, logged, real_saved(cfg, entries), counted)
+    p.movable = plan_movable(cfg, today)
+    return p
 
 
 def claim_milestones(p):
@@ -85,7 +130,7 @@ def home(day):
 
 def mark_no_spend(day_iso, today):
     """Đánh dấu một ngày (hôm nay hoặc hôm qua) không tiêu gì."""
-    cfg = progress_repo.load()
+    cfg = config(today)
     if not cfg["bat_dau"] <= day_iso <= today.isoformat() or (today - date.fromisoformat(day_iso)).days > 1:
         return NoSpend("ngoai_pham_vi")
     when = "hôm nay" if day_iso == today.isoformat() else "hôm qua"
@@ -100,8 +145,8 @@ def mark_no_spend(day_iso, today):
 
 def reminder(day):
     """Progress để nhắc 21h khi hôm nay chưa ghi gì; None nếu không cần nhắc (tắt nhắc, trước ngày bắt đầu, đã ghi)."""
-    cfg = progress_repo.load()
-    if not cfg.get("nhac", True):
+    cfg = config(day)
+    if not cfg.get("nhac", True) or cfg.get("_chua_ghi"):  # chưa ghi gì từ trước tới giờ: chưa có gì để nhắc giữ
         return None
     p = summary(day, cfg)
     if day < p.start or p.today_logged:
@@ -116,17 +161,20 @@ def period(kind, day):
         return None
     if kind != "tuan":
         return PeriodInfo(p)
+    if p.measuring:
+        return PeriodInfo(p)
     monday = day - timedelta(days=day.weekday())
-    small, logged, _ = days_data(p.cfg, day)
-    count, part = rules.week_part(p.base, small, logged, monday, day)
+    small, _, counted, _ = days_data(p.cfg, day)
+    count, part = rules.week_part(p.base, small, counted, monday, day)
     return PeriodInfo(p, count, part)
 
 
 # ---- Cài đặt -----------------------------------------------------------------------------
 
 def set_base(amount):
+    """Tự đặt mốc (amount None: về tự đo từ sổ của bạn)."""
     cfg = progress_repo.load()
-    cfg["moc"] = amount
+    cfg["moc"], cfg["moc_tay"] = amount, amount is not None
     progress_repo.save(cfg)
 
 
@@ -168,22 +216,26 @@ def invest_fund():
     return None
 
 
-def _mark_moved(amount):
+def _mark_moved(amount, day):
+    """Ghi nhớ số đã chuyển (cộng dồn, và riêng cho kỳ kế hoạch đang chạy để phần dư không gợi ý lại)."""
     cfg = progress_repo.load()
     cfg["da_chuyen"] = cfg.get("da_chuyen", 0) + amount
+    ym = debt_rules.month_of(day)
+    old = cfg.get("chuyen_ky") or {}
+    cfg["chuyen_ky"] = {"ky": ym, "tien": (old.get("tien", 0) if old.get("ky") == ym else 0) + amount}
     progress_repo.save(cfg)
 
 
-def move_to_invest(amount):
+def move_to_invest(amount, day):
     cfg_dt = dautu_fund.load()
     notes = []
     left = dautu_orders.add_money(cfg_dt, amount, dautu_market.current_period(cfg_dt), notes=notes)
     dautu_fund.save(cfg_dt)
-    _mark_moved(amount)
+    _mark_moved(amount, day)
     return InvestMove(cfg_dt["ma"], left, notes)
 
 
 def move_to_reserve(amount, day):
     change = reserve_service.change(amount, day)
-    _mark_moved(amount)
+    _mark_moved(amount, day)
     return change

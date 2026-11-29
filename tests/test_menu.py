@@ -138,6 +138,8 @@ class ThongBaoGop(unittest.TestCase):
         return [h.parts(x) for x in h.SENT]
 
     def test_toi_chua_ghi_thi_mot_tin_nhac(self):
+        h.at(2026, 11, 12, 12)
+        h.say("cà phê 35k")  # đã dùng bot từ hôm qua: hôm nay chưa ghi thì nhắc
         h.at(2026, 11, 13, 21, 5)
         sent = self.run_lich(lich.tong_ket_toi)
         self.assertEqual(len(sent), 1)

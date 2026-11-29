@@ -99,6 +99,24 @@ def with_picker(rows, reference, cfg, keep="↩️ Thôi"):
             out.append(row)
     return out if done else picker(reference, cfg, keep) + rows
 
+MIN_COMPARE_DAYS = 3  # kỳ nhiều ngày: cần từ ngần này ngày có ghi ở cả hai kỳ mới so sánh TB mỗi ngày
+
+
+def compare_line(total, logged, days, prev_total, prev_logged, prev_days, prev_label):
+    """Dòng so với kỳ trước. Cả hai kỳ ghi đủ ngày thì so tổng như trước; thiếu ngày ghi thì so TB mỗi ngày có ghi (không
+    báo "🔻71%" chỉ vì mấy ngày chưa ghi), và chưa đủ MIN_COMPARE_DAYS ngày ghi mỗi bên thì nói chưa so được."""
+    if not prev_total:
+        return None
+    if days == 1 or (logged >= days and prev_logged >= prev_days):
+        change, shown = (total - prev_total) / prev_total * 100, ""
+    elif logged < MIN_COMPARE_DAYS or prev_logged < MIN_COMPARE_DAYS:
+        return f"↔️ Chưa đủ ngày có ghi để so với {prev_label} (cần từ {MIN_COMPARE_DAYS} ngày mỗi bên)"
+    else:
+        prev_avg = prev_total / prev_logged
+        change, shown = (total / logged - prev_avg) / prev_avg * 100, " TB/ngày có ghi"
+    return f"{'🔺' if change >= 0 else '🔻'}{abs(change):.0f}%{shown} so với {prev_label} ({short(prev_total)})"
+
+
 def report_text(data, cfg):
     """(nội dung báo cáo, số khoản chi) của một kỳ từ số liệu của services.chitieu.report."""
     start, end, label, prev_start, prev_end, prev_label = data["period"]
@@ -113,7 +131,9 @@ def report_text(data, cfg):
     if not items:
         return "\n".join(lines + ["Chưa có khoản nào. Nhắn kiểu: cà phê 35k"]), 0
     days = (end - start).days + 1
-    lines.append(f"💸 Chi <b>{vnd(total)}</b> · {len(spend)} khoản" + (f" · ~{short(total / days)}/ngày" if days > 1 else ""))
+    logged = data.get("logged", days)
+    lines.append(f"💸 Chi <b>{vnd(total)}</b> · {len(spend)} khoản" + (f" · ~{short(total / days)}/ngày" if days > 1 else "")
+                 + (f" · ghi {logged}/{days} ngày" if days > 1 and logged < days else ""))
     by_cat = {}
     for e in spend:
         by_cat[e["nhom"]] = by_cat.get(e["nhom"], 0) + e["tien"]
@@ -123,10 +143,10 @@ def report_text(data, cfg):
                      + "▇" * max(1, round(amount / top * 10) if top > 0 else 1))
     if repaid:
         lines.append(f"🏦 Trả gốc nợ {short(repaid)} (không tính là chi)")
-    prev_total = data["prev_total"]
-    if prev_total:
-        change = (total - prev_total) / prev_total * 100
-        lines.append(f"{'🔺' if change >= 0 else '🔻'}{abs(change):.0f}% so với {prev_label} ({short(prev_total)})")
+    compare = compare_line(total, logged, days, data["prev_total"], data.get("prev_logged", days),
+                           (prev_end - prev_start).days + 1, prev_label)
+    if compare:
+        lines.append(compare)
     if income:
         kinds = income_kinds([e for e in items if e["nhom"] == INCOME])
         detail = f" ({' · '.join(f'{k} {short(v)}' for k, v in kinds)})" if len(kinds) > 1 else ""

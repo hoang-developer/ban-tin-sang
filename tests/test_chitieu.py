@@ -23,7 +23,7 @@ class ChiTieu(unittest.TestCase):
         h.say("cà phê 35k\ncơm trưa 50k")
         h.at(2026, 11, 5, 12)
         text, _ = h.say("cơm trưa 45k")
-        self.assertIn("🔥 2 ngày · hôm nay 45k/324k · từ 04/11 đã bớt ~239k", text)
+        self.assertIn("🔥 2 ngày · đang đo mốc chi lặt vặt, còn 13 ngày", text)  # chưa có mốc thì chưa có số "đã bớt"
         h.at(2026, 11, 6, 21, 5)
         reply = tietkiem.reminder(h.CLOCK["now"].date())
         self.assertIn("Hôm nay chưa ghi khoản chi nào", reply[0])
