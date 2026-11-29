@@ -129,6 +129,10 @@ Bot Telegram riêng để ghi chi tiêu. Nhắn số tiền kèm nội dung, bot
   `tháng sau…`) hay câu hỏi giả định (`nếu mua xe 30tr thì sao`) thì bot **chưa ghi**, hỏi lại bằng thẻ «💸 Ghi là khoản chi /
   ❌ Không ghi». Dán lại tin bot vừa gửi (hoặc cả báo cáo) cũng không bị ghi thành khoản mới. Luật ở
   [domain/chitieu/guard.py](domain/chitieu/guard.py); `định kỳ`, `cố định`, `sắp xếp` không bị nhầm là dự định.
+- **Trả lời ngắn với thẻ**: gõ `ok`, `đúng`, `đúng rồi`, `ghi đi` thì bot làm như bấm ✅ trên thẻ gần nhất (hiện trong 30 phút,
+  chưa xử lý); gõ `nhầm`, `thôi`, `hủy`, `bỏ`, `không` thì bỏ thẻ đó. Thẻ phải chọn giữa nhiều nút (thu hay chi, 35k / 350k /
+  35tr) thì bot nói rõ phải bấm nút, không đoán; số rất lớn (từ 50 triệu) gõ `ok` hai lần như bấm hai lần. Không có thẻ nào
+  đang chờ thì tin `ok` xử lý như tin thường.
 - **Sửa khoản đã ghi**: bấm ✏️ dưới tin «Đã ghi» rồi chọn nhóm, hoặc 💵 Sửa số tiền / 📅 Sửa ngày và nhắn giá trị đúng (`40k`,
   `hôm qua`, `18/11`). Ngay sau khi ghi (trong 15 phút) nhắn `sửa thành 40k`, `sửa ngày 18/11` hay `nhầm, 40k` thì bot sửa khoản vừa
   ghi chứ không ghi khoản mới; quá 15 phút bot nói rõ chưa có khoản nào để sửa nhanh (không ghi «sửa thành 40k» thành một

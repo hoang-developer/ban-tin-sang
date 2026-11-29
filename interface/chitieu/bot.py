@@ -97,6 +97,9 @@ def respond(text, now, chat=None):
     pending = helper.on_reply(text, now, chat)  # bot đang hỏi dở, hoặc đang chờ lời sửa một thẻ
     if pending is not None:
         return pending
+    short = helper.short_reply(text, now, chat)  # "ok", "thôi"... áp cho thẻ vừa hiện như bấm nút
+    if short is not None:
+        return short
     traded = features.taisan().trade(text, now)  # "mua 1000 FPT giá 95", "bán 500 FPT giá 120"
     if traded:
         return traded

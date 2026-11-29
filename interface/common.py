@@ -2,10 +2,17 @@
 import functools
 import re
 
-from infrastructure import kho
+from domain.troly.spec import CARD_SECONDS
+from infrastructure import clock, kho
 from presentation.chitieu.view import NEED_STORE
+from repositories import keys
 
 TOAST_MAX = 190  # Telegram chỉ cho thông báo nhỏ khi bấm nút dài tối đa chừng này ký tự
+
+
+def put_card(cid, data):
+    """Lưu thẻ chờ xác nhận, kèm lúc tạo ("_t") để gõ "ok", "thôi"... chỉ áp cho thẻ vừa hiện (interface/troly/assistant.py short_reply)."""
+    kho.put(keys.card(cid), {**data, "_t": clock.now_vn().isoformat(timespec="seconds")}, CARD_SECONDS)
 
 
 def ready():

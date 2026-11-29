@@ -31,6 +31,7 @@ from domain.common.money import money_count
 from domain.common.money import parse_amount
 from domain.common.text import plain
 from infrastructure import ai as ai_client
+from interface import common
 from interface.chitieu import bot as chitieu_bot
 from interface.chitieu import commands as chitieu_commands
 from interface.chitieu import context as chitieu_ctx
@@ -835,7 +836,7 @@ def start_many(jobs, chat, now):
             job["_nhom"] = {"ds": [None if k == i else j for k, j in enumerate(jobs)], "i": i}
             return advance(job, chat, now)
     cid = kho.command("INCR", keys.CARD_COUNTER)
-    kho.put(keys.card(cid), {"viec": "_nhieu", "ds": jobs}, CARD_SECONDS)
+    common.put_card(cid, {"viec": "_nhieu", "ds": jobs})
     lines = [f"{i}. {describe(job)}" for i, job in enumerate(jobs, 1)]
     return ("Mình hiểu là:\n" + "\n".join(lines),
             [[(f"✅ Đúng, làm cả {len(jobs)} việc", f"y:ok:{cid}"), ("❌ Thôi", f"y:huy:{cid}")]])
@@ -876,7 +877,7 @@ def answer(a):
 def card(a, chat, cid=None):
     """Thẻ "Mình hiểu là…": lưu việc, chờ bấm ✅ mới ghi."""
     cid = cid or kho.command("INCR", keys.CARD_COUNTER)
-    kho.put(keys.card(cid), a, CARD_SECONDS)
+    common.put_card(cid, a)
     rows = [[("✅ Đúng, ghi lại", f"y:ok:{cid}"), ("✏️ Sửa", f"y:sua:{cid}"), ("❌ Thôi", f"y:huy:{cid}")]]
     main = big_side_buy(a)
     if main:
@@ -1186,7 +1187,7 @@ def unsure(text, down=False):
     quoted = html.escape(text.strip()[:80])
     if parse_amount(text):
         cid = kho.command("INCR", keys.CARD_COUNTER)
-        kho.put(keys.card(cid), {"viec": "_chi", "cau": text.strip()[:300]}, CARD_SECONDS)
+        common.put_card(cid, {"viec": "_chi", "cau": text.strip()[:300]})
         return (f"🤔 {why}: «{quoted}»\nNếu là một khoản chi thì bấm nút dưới. Việc khác (chuyển tiền, tài sản, nợ…) "
                 "thì bấm ➕ Thêm hoặc nhắn lại rõ hơn.",
                 [[("💸 Ghi là khoản chi", f"y:chi:{cid}"), ("❌ Không ghi", f"y:huy:{cid}")],
@@ -1200,7 +1201,7 @@ def ask_date(text, vague, today):
     chọn thì ghi lại tin với ngày đã chọn (nút y:chi:<thẻ>:toi|trc|nay)."""
     soon, earlier, raw = vague
     cid = kho.command("INCR", keys.CARD_COUNTER)
-    kho.put(keys.card(cid), {"viec": "_chi", "cau": text.strip()[:300], "mohu": True}, CARD_SECONDS)
+    common.put_card(cid, {"viec": "_chi", "cau": text.strip()[:300], "mohu": True})
     quoted = html.escape(text.strip()[:80])
     return (f"📅 «{quoted}»: <b>{raw}</b> chưa tới (hôm nay {today:%d/%m/%Y}). Đây là khoản sắp tới hay của năm "
             f"trước?",
@@ -1222,13 +1223,14 @@ def ask_record(text, reason, day=None):
     hoặc chính sách rủi ro bảo phải hỏi (khoản lớn, nhiều số tiền, ngày chưa tới, số rất lớn: domain/chitieu/risk.py).
     Hỏi bằng thẻ; bấm ✅ thì ghi nguyên tin. Số rất lớn phải bấm hai lần."""
     cid = kho.command("INCR", keys.CARD_COUNTER)
-    kho.put(keys.card(cid), {"viec": "_chi", "cau": text.strip()[:300]}, CARD_SECONDS)
     quoted = html.escape(text.strip()[:80])
     if reason:
+        common.put_card(cid, {"viec": "_chi", "cau": text.strip()[:300]})
         return (f"🤔 «{quoted}» {SKIP_WHY.get(reason, SKIP_WHY['hoi'])}, nên mình chưa ghi. Nếu đã chi thật thì bấm nút "
                 f"dưới.", [[("💸 Ghi là khoản chi", f"y:chi:{cid}"), ("❌ Không ghi", f"y:huy:{cid}")], [chitieu_ctx.BACK]])
     day = day or chitieu_ctx.today()
     held = risk.held_lines(text, day, lambda line: chitieu_ctx.parse_line(line, day))
+    common.put_card(cid, {"viec": "_chi", "cau": text.strip()[:300], "kep": any(why == "kep" for _, _, why in held)})
     lines = [f"• «{html.escape(line[:60])}»: {HELD_WHY[why]} <b>{vnd(amount)}</b>" for line, amount, why in held]
     if any(why == "kep" for _, _, why in held):
         return ("⚠️ Kiểm tra lại số 0 giúp mình, chưa ghi:\n" + "\n".join(lines),
@@ -1244,7 +1246,7 @@ def ambiguous_amount(text, now):
         raw = e.get("_so_mo_ho") if e else None
         if raw:
             cid = kho.command("INCR", keys.CARD_COUNTER)
-            kho.put(keys.card(cid), {"viec": "_so", "cau": text.strip()[:300], "dong": line, "so": raw}, CARD_SECONDS)
+            common.put_card(cid, {"viec": "_so", "cau": text.strip()[:300], "dong": line, "so": raw})
             opts = ambiguity.choices(raw)
             quoted = html.escape(line.strip()[:80])
             return (f"🤔 «{quoted}»: <b>{raw}</b> là bao nhiêu?",
@@ -1298,6 +1300,41 @@ def edit_reply(target, text, now, chat):
     return apply_edit(target["ref"], changes, now)
 
 
+YES_WORDS = ("ok", "oke", "okay", "ok luôn", "ừ", "ừm", "uh", "đúng", "đúng rồi", "chuẩn", "vâng", "dạ", "ghi đi", "ghi luôn", "ghi",
+             "được", "yes", "y")
+NO_WORDS = ("nhầm", "nhầm rồi", "thôi", "hủy", "huỷ", "bỏ", "không", "ko", "không ghi", "đừng ghi", "no")
+SHORT_REPLY_SECONDS = 30 * 60  # "ok", "thôi" chỉ áp cho thẻ hiện trong vòng ngần này giây
+
+
+def short_reply(text, now, chat):
+    """"ok", "đúng", "nhầm", "thôi", "hủy" gõ chữ: hiểu như bấm nút của thẻ gần nhất còn hạn (hiện trong 30 phút, chưa xử lý).
+    Thẻ cần chọn giữa nhiều nút (thu hay chi, 35k hay 350k) thì bot nói rõ phải bấm nút, không đoán. None nếu không phải câu
+    ngắn hay không có thẻ nào đang chờ (ghi như tin thường)."""
+    word = plain(text.strip().strip(".!,"))
+    yes, no = word in {plain(w) for w in YES_WORDS}, word in {plain(w) for w in NO_WORDS}
+    if not (yes or no) or "\n" in text.strip():
+        return None
+    cid = int(kho.command("GET", keys.CARD_COUNTER) or 0)
+    a = kho.get(keys.card(cid)) if cid else None
+    if not a or not a.get("_t") or (now - datetime.fromisoformat(a["_t"])).total_seconds() > SHORT_REPLY_SECONDS:
+        return None
+    if no:
+        kind = "huy"
+    elif a["viec"] in JOBS or a["viec"] == "_nhieu":
+        kind = "ok"
+    elif a["viec"] == "_chi":
+        if a.get("huong"):
+            kind = None
+        else:
+            kind = "kep" if a.get("kep") and not a.get("kep_xong") else "chi"
+    else:
+        kind = {"_luong": "luong", "_xoa": "kp"}.get(a["viec"])
+    if kind is None:
+        return "Thẻ ở trên cần chọn một nút (mình không đoán ý bạn), bấm giúp mình nhé."
+    toast, action = on_button(f"{kind}:{cid}", {"chat": {"id": chat}}, now)
+    return action[1]() if action else (toast or None)
+
+
 def ask_direction(text, now):
     """Câu nghe như tiền về nhưng không gõ "+" ("mẹ cho 500k", "bán đồ cũ 2tr"), hay thông tin tăng lương: thẻ hỏi chiều tiền, không
     ghi thẳng thành khoản chi. None nếu không có gì mơ hồ."""
@@ -1311,13 +1348,13 @@ def ask_direction(text, now):
     quoted = html.escape(line[:80])
     if direction.salary_raise(line):
         cid = kho.command("INCR", keys.CARD_COUNTER)
-        kho.put(keys.card(cid), {"viec": "_luong", "cau": line[:300], "tien": e["tien"]}, CARD_SECONDS)
+        common.put_card(cid, {"viec": "_luong", "cau": line[:300], "tien": e["tien"]})
         return (f"💼 «{quoted}» nghe như tăng lương, không phải khoản tiền vừa về nên mình chưa ghi. Cập nhật lương dự kiến "
                 f"thành <b>{vnd(e['tien'])}</b>?",
                 [[("💼 Cập nhật lương", f"y:luong:{cid}"), ("❌ Không", f"y:huy:{cid}")]])
     if e["nhom"] != INCOME and direction.looks_incoming(line):
         cid = kho.command("INCR", keys.CARD_COUNTER)
-        kho.put(keys.card(cid), {"viec": "_chi", "cau": line[:300]}, CARD_SECONDS)
+        common.put_card(cid, {"viec": "_chi", "cau": line[:300], "huong": True})
         return (f"💰 «{quoted}»: <b>{vnd(e['tien'])}</b> là khoản <b>thu</b> (tiền về) hay khoản chi?",
                 [[("💰 Ghi là khoản thu", f"y:thu:{cid}"), ("💸 Ghi là chi", f"y:chi:{cid}")],
                  [("❌ Không ghi", f"y:huy:{cid}")]])
@@ -1581,6 +1618,7 @@ def on_button(arg, message, now):
     if kind == "kep" and a.get("viec") == "_chi":  # bấm lần hai mới ghi
         held = risk.held_lines(a["cau"], now.date(), lambda line: chitieu_ctx.parse_line(line, now.date()))
         total = vnd(sum(amount for _, amount, _ in held))
+        common.put_card(cid, {**a, "kep_xong": True})  # lần sau "ok" gõ chữ là bấm "Chắc chắn, ghi"
         return None, ("edit", lambda: (f"⚠️ Chắc chắn ghi <b>{total}</b>?\n«{html.escape(a['cau'][:80])}»",
                                        [[("✅ Chắc chắn, ghi", f"y:chi:{cid}"), ("❌ Không ghi", f"y:huy:{cid}")]]))
     if kind == "chi" and a.get("viec") == "_chi":

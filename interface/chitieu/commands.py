@@ -16,9 +16,9 @@ from domain.chitieu.refs import ref
 from domain.common.format import vnd
 from domain.common.money import parse_amount
 from domain.common.text import plain
-from domain.troly.spec import CARD_SECONDS
 from infrastructure import ai as ai_client
 from infrastructure import kho
+from interface import common
 from repositories import keys
 from interface.chitieu.context import (BACK, REPORT_BUTTONS, bare, budget_label, budget_lines,  # noqa: F401
                                        budget_status, config, entries_message, entry_text, find_group, groups, name,
@@ -82,7 +82,7 @@ def restore_button(gone):
     if gone.get("no"):
         return None
     cid = kho.command("INCR", keys.CARD_COUNTER)
-    kho.put(keys.card(cid), {"viec": "_xoa", "e": gone}, CARD_SECONDS)
+    common.put_card(cid, {"viec": "_xoa", "e": gone})
     return [[("🔁 Ghi lại", f"y:kp:{cid}")]]
 
 
