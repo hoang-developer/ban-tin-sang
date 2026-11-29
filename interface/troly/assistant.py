@@ -13,13 +13,15 @@ bận thì bot hỏi lại bằng nút, không tự đoán.
 import html
 import re
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from infrastructure import kho
 from repositories import keys
 from domain.chitieu import parse as parse_rules
 from domain.chitieu import flow
 from domain.chitieu import ambiguity, direction, risk
+from domain.chitieu import edit as edit_rules
+from domain.chitieu import refs as refs_rules
 from domain.chitieu.kinds import INCOME
 from domain.chitieu.learn import learn_key
 from domain.common.format import vnd
@@ -36,6 +38,7 @@ from interface.chitieu import features
 from domain.luong.salary import Salary
 from repositories.chitieu import ledger as ledger_repo
 from repositories.luong import salary as salary_repo
+from services.chitieu import ledger as ledger_service
 from domain.common.dates import WEEKDAYS
 from domain.common.format import vn_num
 from domain.troly.spec import (BEYOND, BEYOND_RE, CARD_SECONDS, CASH_IN, F, FILLER, GOLD_PRICE, NO_SPEND, PERIODS,  # noqa: F401
@@ -1250,6 +1253,51 @@ def ambiguous_amount(text, now):
     return None
 
 
+EDIT_WHY = {"khong_con": "Khoản này đã xóa rồi", "dau_tu": "Dòng lãi/lỗ đầu tư không sửa tay được (xem /xoa)",
+            "tra_no": "Khoản trả nợ gắn với sổ nợ nên không đổi số tiền được: ↩️ Hoàn tác rồi ghi lại để dư nợ tính đúng"}
+
+
+def apply_edit(reference, changes, now):
+    """Sửa khoản đã ghi; trả tin báo (kèm nút như tin "Đã ghi") hoặc câu giải thích vì sao chưa sửa được."""
+    status, e = ledger_service.update(reference, changes)
+    if status != "ok":
+        return EDIT_WHY[status]
+    text, rows = chitieu_ctx.entries_message([e], now.date())
+    return text.replace("✅ Đã ghi", "✏️ Đã sửa", 1), rows
+
+
+def ask_edit(reference, field, chat):
+    """Nút ✏️ → 💵 Sửa số tiền / 📅 Sửa ngày: nhớ khoản đang sửa, chờ người dùng nhắn giá trị mới."""
+    kho.put(chat_key(chat), {"sua_khoan": {"ref": reference, "truong": field}}, STATE_SECONDS)
+    return ("💵 Nhắn số tiền đúng, ví dụ <b>40k</b>" if field == "tien"
+            else "📅 Nhắn ngày đúng, ví dụ <b>hôm qua</b> hoặc <b>18/11</b>")
+
+
+def quick_edit(text, now):
+    """"sửa thành 40k", "sửa ngày 18/11" ngay sau khi ghi: sửa khoản vừa ghi (trong 15 phút) thay vì ghi thành khoản mới.
+    None nếu không phải câu sửa."""
+    if "\n" in text.strip():
+        return None
+    changes = edit_rules.quick_change(text, now.date())
+    if not changes:
+        return None
+    last = ledger_service.latest(now.date())
+    fresh = last and last.get("luc") and (now - datetime.fromisoformat(last["luc"])).total_seconds() <= edit_rules.RECENT_SECONDS
+    if not fresh:
+        return ("Không có khoản nào vừa ghi trong 15 phút để sửa. Bấm ✏️ dưới tin «Đã ghi» rồi chọn 💵 Sửa số tiền hay 📅 Sửa "
+                "ngày, hoặc xem /lichsu.")
+    return apply_edit(refs_rules.ref(last), changes, now)
+
+
+def edit_reply(target, text, now, chat):
+    """Trả lời cho câu hỏi "Nhắn số tiền đúng" / "Nhắn ngày đúng"."""
+    changes = edit_rules.read_change(text, now.date(), target["truong"])
+    if not changes:
+        return "Mình chưa đọc được, nhắn lại giúp nhé (số tiền như 40k, ngày như hôm qua hay 18/11)."
+    forget(chat)
+    return apply_edit(target["ref"], changes, now)
+
+
 def ask_direction(text, now):
     """Câu nghe như tiền về nhưng không gõ "+" ("mẹ cho 500k", "bán đồ cũ 2tr"), hay thông tin tăng lương: thẻ hỏi chiều tiền, không
     ghi thẳng thành khoản chi. None nếu không có gì mơ hồ."""
@@ -1416,6 +1464,8 @@ def on_reply(text, now, chat):
     if "\n" in text.strip():  # nhiều dòng là nhiều khoản chi: bỏ việc đang dở, ghi như thường
         forget(chat)
         return None
+    if st.get("sua_khoan"):  # đang chờ số tiền/ngày mới của một khoản đã ghi (nút ✏️ → Sửa số tiền, Sửa ngày)
+        return edit_reply(st["sua_khoan"], text, now, chat)
     a = st["viec"]
     f = None
     if st.get("hoi"):

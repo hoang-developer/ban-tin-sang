@@ -85,7 +85,8 @@ def picker(reference, cfg, keep="↩️ Thôi"):
     """Nút chọn nhóm cho một khoản: mọi nhóm đang dùng (kể cả nhóm tự tạo), rồi nút giữ nguyên/xóa."""
     choices = [(label, f"nhom:{reference}:{code}") for code, (label, _, _) in classify.groups(cfg).items()]
     rows = [choices[i:i + 2] for i in range(0, len(choices), 2)]
-    return rows + [[(keep, f"giu:{reference}"), ("❌ Xóa", f"xoa:{reference}")]]
+    return rows + [[("💵 Sửa số tiền", f"sua:{reference}:tien"), ("📅 Sửa ngày", f"sua:{reference}:ngay")],
+                   [(keep, f"giu:{reference}"), ("❌ Xóa", f"xoa:{reference}")]]
 
 def with_picker(rows, reference, cfg, keep="↩️ Thôi"):
     """Thay hàng nút của một khoản bằng nút chọn nhóm, ngay tại chỗ; nút của khoản khác giữ nguyên."""

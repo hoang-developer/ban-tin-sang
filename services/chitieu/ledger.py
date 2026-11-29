@@ -5,7 +5,7 @@ from datetime import timedelta
 from domain.chitieu import classify
 from domain.chitieu import learn as learn_rules
 from domain.chitieu import parse
-from domain.chitieu.kinds import INCOME, OTHER
+from domain.chitieu.kinds import DAU_TU, INCOME, OTHER
 from repositories.chitieu import groups as groups_repo
 from repositories.chitieu import ledger as ledger_repo
 from services.chitieu import ai_sort
@@ -26,6 +26,28 @@ def add(text, now):
         e["luc"] = now.isoformat(timespec="seconds")  # lúc ghi (ngày "ngay" có thể là ngày khác): nút ↩️ Hoàn tác dùng được 24 giờ
         ledger_repo.save(e)
     return entries
+
+
+def update(reference, changes):
+    """Sửa số tiền ("tien") hoặc ngày ("ngay") của một khoản đã ghi (nhóm, ghi chú, mã giữ nguyên; đổi sang tháng khác thì khoản
+    chuyển sang sổ tháng đó). Trả (trạng thái, khoản): "ok" | "khong_con" | "dau_tu" | "tra_no" (khoản trả nợ gắn sổ nợ không đổi số
+    tiền được: xóa rồi ghi lại để dư nợ tính đúng)."""
+    e = find(reference)
+    if not e:
+        return "khong_con", None
+    if e["nhom"] == DAU_TU:
+        return "dau_tu", e
+    if e.get("no") and "tien" in changes:
+        return "tra_no", e
+    changed = dict(e)
+    if "tien" in changes:
+        changed["tien"] = -changes["tien"] if e.get("hoan") else changes["tien"]  # hoàn tiền là khoản số âm
+    if "ngay" in changes:
+        changed["ngay"] = changes["ngay"]
+    if changed["ngay"][:7] != e["ngay"][:7]:
+        ledger_repo.remove(e["ngay"][:7], e["id"])
+    ledger_repo.save(changed)
+    return "ok", changed
 
 
 def latest(day):

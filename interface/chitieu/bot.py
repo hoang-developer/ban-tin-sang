@@ -106,6 +106,9 @@ def respond(text, now, chat=None):
     known = helper.quick(text, now)  # "hôm nay không tiêu gì": hiểu bằng luật, không cần AI
     if known is not None:
         return known
+    edited = helper.quick_edit(text, now)  # "sửa thành 40k" ngay sau khi ghi: sửa khoản vừa ghi, không ghi khoản mới
+    if edited is not None:
+        return edited
     question = features.phantich().is_question(text)
     # Chỉ câu hỏi nói về khoản chi/thu đã ghi mới vào sổ chi tiêu; câu hỏi khác ("bitcoin giá bao nhiêu") để AI hiểu,
     # AI bận thì nói thật là chưa trả lời được, không đem tổng chi ra đáp
@@ -227,6 +230,12 @@ def on_button(data, message, now):
         gone = commands.delete(arg)
         return ("Đã xóa" if gone else "Khoản này đã xóa rồi"), ("edit", lambda: commands.lichsu([]))
     refs = refs_in(message)
+    if kind == "sua":
+        reference, _, field = arg.rpartition(":")
+        if field not in ("tien", "ngay") or not ledger.find(reference):
+            return "Khoản này đã xóa rồi", ("edit", lambda: render(refs, day, message))
+        chat = (message.get("chat") or {}).get("id")
+        return None, ("send", lambda: features.troly().ask_edit(reference, field, chat))
     if kind == "doi":
         return "Chọn nhóm đúng cho khoản này", ("edit", lambda: render(refs, day, message, focus=arg))
     if kind == "nhom":

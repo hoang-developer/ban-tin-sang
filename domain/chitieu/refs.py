@@ -8,4 +8,4 @@ def ref(e):
 def button_ref(data):
     """'nhom:2026-11:12:an' -> '2026-11:12' (khoản mà nút đó trỏ tới), None nếu không phải nút của khoản."""
     kind, _, rest = data.partition(":")
-    return ":".join(rest.split(":")[:2]) if kind in ("doi", "xoa", "nhom", "giu") else None
+    return ":".join(rest.split(":")[:2]) if kind in ("doi", "xoa", "nhom", "giu", "sua") else None
