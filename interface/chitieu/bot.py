@@ -121,7 +121,7 @@ def respond(text, now, chat=None):
         return BOT_ECHO
     if reason:
         return helper.ask_record(text, reason)
-    unclear = helper.ambiguous_amount(text, now)  # "mua laptop 35": 35k, 350k hay 35tr? hỏi trước
+    unclear = helper.ask_direction(text, now) or helper.ambiguous_amount(text, now)  # "mua laptop 35": 35k, 350k hay 35tr? hỏi trước
     if unclear:
         return unclear
     # khoản lớn, nhiều số tiền, ngày chưa tới: hỏi trước khi ghi. Ngày "dd/mm" chưa rõ thì record_text hỏi ngày trước

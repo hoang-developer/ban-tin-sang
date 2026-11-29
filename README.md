@@ -129,6 +129,11 @@ Bot Telegram riêng để ghi chi tiêu. Nhắn số tiền kèm nội dung, bot
   `tháng sau…`) hay câu hỏi giả định (`nếu mua xe 30tr thì sao`) thì bot **chưa ghi**, hỏi lại bằng thẻ «💸 Ghi là khoản chi /
   ❌ Không ghi». Dán lại tin bot vừa gửi (hoặc cả báo cáo) cũng không bị ghi thành khoản mới. Luật ở
   [domain/chitieu/guard.py](domain/chitieu/guard.py); `định kỳ`, `cố định`, `sắp xếp` không bị nhầm là dự định.
+- **Tiền về không bị ghi thành chi** ([domain/chitieu/direction.py](domain/chitieu/direction.py)): câu nghe như tiền về mà không
+  gõ `+` (`mẹ cho 500k`, `được tặng 300k`, `bán đồ cũ 2tr`, `thanh lý`, `tiền lãi`, `lì xì`) thì bot hỏi «Đây là khoản thu?»
+  với nút 💰 Ghi là khoản thu / 💸 Ghi là chi; `cho mẹ 500k` (mình đưa mẹ) và `trả lãi` vẫn là chi. «Tăng lương lên 25tr» là
+  thông tin về lương, không phải khoản vừa về: bot hỏi có cập nhật lương dự kiến (ngày nhận lương giữ nguyên, cần đã đặt
+  `/luong`). Tin nhiều dòng giữ cách ghi cũ.
 - **Khoản lớn hỏi trước khi ghi** ([domain/chitieu/risk.py](domain/chitieu/risk.py)): khoản chi tới 2 triệu, một số tiền,
   ngày không ở tương lai thì ghi ngay như cũ. Khoản chi trên 2 triệu, một dòng có hai số tiền (`ăn trưa 50k cà phê 30k`),
   ngày chưa tới (`27/12/2026 …`) thì bot hiện thẻ «🧐 Kiểm tra lại trước khi ghi» với số bot đọc được, bấm ✅ mới ghi.
