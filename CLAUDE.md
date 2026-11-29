@@ -37,7 +37,7 @@ Thư mục gốc không còn file `.py` nào (`ROOT_PY_MAX = 0`, `LEGACY_IMPORTS
 
 | Nhóm | Chức năng |
 |---|---|
-| Bot chi tiêu | `chitieu` (sổ, nhóm, báo cáo, ngân sách, lệnh, định tuyến), `phantich` (dự báo, hỏi đáp, biểu đồ, nhận xét), `taisan`, `no`, `tietkiem`, `duphong`, `dautu` (quỹ mở), `kehoach` (chia lương), `doichieu`, `docanh` (đọc ảnh hóa đơn), `troly` (hiểu câu thường), `menu`, `thongbao` (tin sáng/tối gộp), `danhgia` (công cụ đo bot hiểu câu) |
+| Bot chi tiêu | `chitieu` (sổ, nhóm, báo cáo, ngân sách, lệnh, định tuyến), `phantich` (dự báo, hỏi đáp, biểu đồ, nhận xét), `taisan`, `no`, `tietkiem`, `duphong`, `dautu` (quỹ mở), `kehoach` (chia lương), `doichieu`, `docanh` (đọc ảnh hóa đơn), `troly` (hiểu câu thường), `menu`, `thongbao` (tin sáng/tối gộp), `kiemtra` (/kiemtra: nghi vấn dữ liệu cũ, chỉ đọc), `danhgia` (công cụ đo bot hiểu câu) |
 | Bot bản tin | `bantin` (thời tiết, vàng, chỉ số, tin), `canhbao` (mưa, không khí, vàng, VN-Index, mã chạm giá, từ khóa), `chungkhoan` (`/stock`), `tintuc` (`/tin`), `thoitiet`, `nhandinh` (ngành, khuyến nghị CTCK, AI tổng hợp), `lenh` (bảng lệnh), `lich` (việc theo giờ), `amlich` (âm lịch, thuần) |
 
 Mỗi chức năng thường có: `domain/<cn>/` (luật), `services/<cn>/` (dữ liệu), `presentation/<cn>/view.py` (chữ), `interface/<cn>/` (lệnh/nút), thêm `repositories/<cn>/` nếu có dữ liệu lưu.

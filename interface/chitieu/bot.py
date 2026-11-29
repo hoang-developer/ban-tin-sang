@@ -57,6 +57,7 @@ COMMANDS = {
     "kehoach": ("Lộ trình xây tài sản, chia lương mỗi tháng", lambda args: features.kehoach().kehoach(args)),
     "dautu": ("Đầu tư quỹ mở hằng tháng: tháng này nên mua bao nhiêu", lambda args: features.dautu().dautu(args)),
     "tietkiem": ("Tiết kiệm từ khi dùng bot, chuỗi ngày ghi chép", lambda args: features.tietkiem().tietkiem(args)),
+    "kiemtra": ("Kiểm tra dữ liệu cũ, chỉ đọc: liệt kê nghi vấn do các lỗi đã sửa", lambda args: features.kiemtra().kiemtra(args)),
     "doichieu": ("Đối chiếu tài sản tháng: so từng ngăn với app ngân hàng, Fmarket",
                  lambda args: __import__("interface.doichieu.reconcile", fromlist=["doichieu"]).doichieu(args)),
 }

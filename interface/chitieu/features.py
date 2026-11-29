@@ -14,6 +14,10 @@ def phantich():
     from interface.phantich import analysis as module  # dự báo, hỏi bằng câu thường, biểu đồ, nhận xét
     return module
 
+def kiemtra():
+    from interface.kiemtra import audit as module  # kiểm tra nghi vấn trong dữ liệu đã lưu (chỉ đọc)
+    return module
+
 def sono():
     from interface.no import debt as module  # sổ nợ
     return module
