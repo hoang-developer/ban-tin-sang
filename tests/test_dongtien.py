@@ -228,7 +228,7 @@ class MoiNgayDuocTieu(unittest.TestCase):
         day = h.CLOCK["now"].date()
         text, _ = h.say("cơm trưa 50k")
         self.assertIsNone(spend_number(text))  # chưa đặt ngân sách: tin "Đã ghi" giữ format cũ, không thêm dòng
-        self.assertIn("🔥 1 ngày · hôm nay 50k/324k", text)
+        self.assertIn("🔥 1 ngày · đang đo mốc chi lặt vặt, còn 14 ngày", text)
         after = spend_number(h.parts(menu.home(day))[0])
         self.assertIsNotNone(after)
         s = kehoach.spendable(day)

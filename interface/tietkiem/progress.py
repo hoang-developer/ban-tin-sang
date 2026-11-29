@@ -55,9 +55,12 @@ def tietkiem(args):
         target = day - timedelta(days=1) if "qua" in plain(rest) else day
         return mark_no_spend(target.isoformat(), day)
     if word == "moc":
+        if plain(rest) in ("tudo", "tu do", "auto"):
+            service.set_base(None)  # về tự đo từ 14 ngày đầu của bạn
+            return view(day)
         found = parse_amount(rest)
         if not found or not 10_000 <= found[0] <= 10_000_000:
-            return "Mốc chi lặt vặt mỗi ngày, ví dụ: /tietkiem moc 300k"
+            return "Mốc chi lặt vặt mỗi ngày, ví dụ: /tietkiem moc 300k (về tự đo: /tietkiem moc tudo)"
         service.set_base(found[0])
         return view(day)
     if word == "batdau":
@@ -90,7 +93,7 @@ def on_button(arg, message, now):
             return None, None
         amount = int(amount)
         if where == "dt":
-            note = pview.invest_move_note(service.move_to_invest(amount), amount)
+            note = pview.invest_move_note(service.move_to_invest(amount, day), amount)
         else:
             note = reserve_view.change_note(service.move_to_reserve(amount, day)).split("\n")[0][2:]
         return common.clip(note), ("edit", lambda: view(day))

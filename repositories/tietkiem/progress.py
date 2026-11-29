@@ -1,6 +1,8 @@
 """ProgressRepo: cấu hình "tiết kiệm từ khi dùng bot" (khóa keys.SAVINGS) và cờ mừng mốc thành tích.
 
-{"moc", "bat_dau", "khong_tieu": [ngày ISO], "nhac": bool, "da_chuyen": đồng}
+{"moc", "moc_tay": bool, "bat_dau", "khong_tieu": [ngày ISO], "nhac": bool, "da_chuyen": đồng,
+"chuyen_ky": {"ky": "YYYY-MM", "tien": đồng đã chuyển trong tháng kế hoạch đó}}. moc chỉ có nghĩa khi moc_tay (tự đặt);
+không thì bot đo từ 14 ngày ghi đầu tiên. bat_dau thiếu: ngày ghi đầu tiên trong sổ.
 """
 from domain.tietkiem.progress import with_defaults
 from repositories import keys, store
@@ -13,7 +15,7 @@ def load():
 
 
 def save(cfg):
-    store.put(keys.SAVINGS, cfg)
+    store.put(keys.SAVINGS, {k: v for k, v in cfg.items() if not k.startswith("_")})
 
 
 def claim_streak_mark(n):

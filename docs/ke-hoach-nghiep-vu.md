@@ -13,7 +13,8 @@ Trạng thái: **đã duyệt các mặc định ở mục 2** (25/11/2026). Ngu
 - **PR 0.6 (một định nghĩa dòng tiền):** làm xong (`domain/chitieu/flow.py`). Hoàn tiền lưu là khoản số âm ở nhóm gốc (cờ `hoan`), nên mọi tổng cộng thẳng là đúng mà không cần sửa từng chỗ. "Để dành thật" không còn tính trả nợ.
 - **PR 0.7 (kế hoạch theo kỳ lương):** làm xong. Lương về sớm tới 5 ngày trước ngày lương vẫn tính cho kỳ mới; khoản thu bot tự sinh (cờ `khong_tk`) không tính vào thu kế hoạch. Phần dư để dành hết, chỉnh bằng `/kehoach tieudu 30` (khóa mới `chitieu:kehoach`). Trả nợ, quỹ dự phòng, đầu tư vẫn tính theo tháng dương lịch. Dòng "hôm nay 35k/324k" trong tin ghi chi dời sang PR 0.8 (cùng việc bỏ mốc cá nhân).
 - **PR 2.1 (chính sách rủi ro, kế hoạch trợ lý):** làm xong (`domain/chitieu/risk.py`): chi tới 2tr ghi ngay; chi lớn hơn, hai số tiền một dòng, ngày chưa tới thì thẻ hỏi; từ 50tr bấm hai lần; cờ `xac_nhan` của `JOBS` thành `risk.CONFIRM_JOBS`. `wants` (chọn luật hay AI) vẫn ở trợ lý vì là định tuyến, không phải rủi ro ghi.
-- **Việc kế tiếp:** đổi lại Sonnet cho 0.8–0.11, rồi 2.2–2.6.
+- **PR 0.8 (mốc cá nhân, số ước có độ tin cậy):** làm xong. Mốc tự đo từ 14 ngày tính được đầu tiên (`BASE_DAYS`), mốc 323.700đ và ngày 04/11 không còn trong code; mốc lưu từ bản cũ bị bỏ (chỉ `moc_tay` mới giữ), ngày bắt đầu đã lưu thì giữ. Số "đã bớt" của chủ bot sẽ khác trước. Số gợi ý chuyển tiền lấy từ phần dư kế hoạch (khóa tùy chọn `chuyen_ky`). Dự báo <7 ngày "ước rất thô", <3 ngày chưa dự báo; báo cáo nói "ghi N/M ngày" và so TB ngày có ghi khi thiếu ngày.
+- **Việc kế tiếp:** 0.9, 0.10, 0.11, rồi 2.2–2.6 (vẫn Sonnet).
 
 Giai đoạn này đứng **trước** các giai đoạn của `docs/ke-hoach-tro-ly.md` vì trợ lý hội thoại (giai đoạn 3) đưa chính các con số này
 cho AI viết thành lời; số sai thì lời càng thuyết phục càng nguy hiểm.
