@@ -13,6 +13,11 @@ SHORT_NAMES = {"Dịch vụ Đầu tư Bất Động Sản": "Bất động sả
                "Kim loại công nghiệp": "Thép, kim loại", "Xây dựng & Vật liệu": "Xây dựng, vật liệu",
                "Giao thông công nghiệp": "Vận tải, cảng", "Sản xuất thực phẩm": "Thực phẩm",
                "Dụng cụ điện & Điện tử": "Thiết bị điện", "Sản xuất dầu khí": "Dầu khí"}
+# Gom loại khuyến nghị về Mua / Giữ / Bán để đếm "3 CTCK: 1 Mua · 1 Giữ · 1 Bán" (loại lạ giữ nguyên chữ của nguồn)
+STANCE = {"BUY": "Mua", "STRONG_BUY": "Mua", "OUTPERFORM": "Mua", "ADD": "Mua", "ACCUMULATE": "Mua",
+          "HOLD": "Giữ", "NEUTRAL": "Giữ", "UNDERPERFORM": "Bán", "REDUCE": "Bán", "SELL": "Bán"}
+STANCE_ORDER = ("Mua", "Giữ", "Bán")
+DISCLAIMER = "<i>Thông tin tổng hợp, không phải khuyến nghị đầu tư</i>"
 TICKER = re.compile(r"(?<![A-Za-z0-9])[A-Z][A-Z0-9]{2}(?![A-Za-z0-9])")
 
 
@@ -79,17 +84,32 @@ def board(quotes, names):
     return stocks, sorted(rows, key=lambda g: -g["pct"])
 
 
+def stance_of(report):
+    """"Mua" | "Giữ" | "Bán" (hoặc chữ gốc của nguồn nếu loại lạ) của một báo cáo."""
+    kind = (report.get("type") or "").upper()
+    return STANCE.get(kind) or RATING.get(kind) or report.get("type") or ""
+
+
 def rec_rows(recs, prices):
-    """Mỗi mã có khuyến nghị: số CTCK, các CTCK, loại, giá mục tiêu TB, giá hiện tại, còn tăng (%)."""
+    """Mỗi mã có khuyến nghị trong 30 ngày: số CTCK (mỗi CTCK tính báo cáo mới nhất của mình), phân bố Mua/Giữ/Bán, giá
+    mục tiêu là trung bình các báo cáo đó, ngày báo cáo mới nhất, giá hiện tại, còn tăng (%). recs[mã]: báo cáo mới nhất
+    trước. Trước đây lấy loại và mục tiêu của đúng một báo cáo nên 3 CTCK (1 Mua, 1 Giữ, 1 Bán) hiện là "3 CTCK MUA"."""
     rows = []
     for code, items in recs.items():
-        latest = items[0]
-        target = (latest.get("avgTargetPrice") or latest.get("targetPrice") or 0) * 1000
+        reports = list({i["firm"]: i for i in reversed(items)}.values())  # mỗi CTCK một báo cáo, mới nhất thắng
+        reports.sort(key=lambda r: r.get("reportDate") or "", reverse=True)
+        stances = {}
+        for r in reports:
+            label = stance_of(r)
+            stances[label] = stances.get(label, 0) + 1
+        mix = sorted(stances.items(), key=lambda kv: (STANCE_ORDER.index(kv[0]) if kv[0] in STANCE_ORDER else 9, kv[0]))
+        targets = [(r.get("targetPrice") or 0) * 1000 for r in reports if r.get("targetPrice")]
+        targets = targets or [(r.get("avgTargetPrice") or 0) * 1000 for r in reports if r.get("avgTargetPrice")]
+        target = sum(targets) / len(targets) if targets else 0
         price = prices.get(code)
-        firms = list(dict.fromkeys(i["firm"] for i in items))
-        rows.append({"ma": code, "so": len(firms), "ctck": firms,
-                     "loai": RATING.get((latest.get("type") or "").upper(), latest.get("type") or ""),
-                     "ngay": latest.get("reportDate") or "", "muc_tieu": target, "gia": price,
+        rows.append({"ma": code, "so": len(reports), "ctck": [r["firm"] for r in reports], "phan_bo": mix,
+                     "loai": mix[0][0] if mix else "", "ngay": reports[0].get("reportDate") or "" if reports else "",
+                     "muc_tieu": target, "gia": price,
                      "con_tang": (target / price - 1) * 100 if target and price else None})
     return sorted(rows, key=lambda r: (-r["so"], -(r["con_tang"] or -999)))
 
@@ -128,13 +148,23 @@ def market_line(data):
             f" · ↑{up} ↓{down}")
 
 
+def stance_text(r):
+    """'3 CTCK: 1 Mua · 1 Giữ · 1 Bán' (không liệt kê tên CTCK)."""
+    return f"{r['so']} CTCK: " + " · ".join(f"{n} {label}" for label, n in r["phan_bo"])
+
+
+def newest_text(r):
+    day = r.get("ngay") or ""
+    return f" · mới nhất {day[8:10]}/{day[5:7]}" if len(day) >= 10 else ""
+
+
 def rec_line(r):
-    """'MWG · 4 CTCK MUA · mục tiêu 109k (+45%)': số CTCK, không liệt kê tên."""
+    """'MWG · 4 CTCK: 3 Mua · 1 Giữ · mục tiêu TB 109k (+45%) · mới nhất 12/11'."""
     target = ""
     if r["muc_tieu"]:
-        target = f" · mục tiêu {pt_short(r['muc_tieu'])}" + (
+        target = f" · mục tiêu TB {pt_short(r['muc_tieu'])}" + (
             f" ({whole_pct(r['con_tang'])})" if r["con_tang"] is not None else "")
-    return f"<b>{r['ma']}</b> · {r['so']} CTCK {r['loai']}{target}"
+    return f"<b>{r['ma']}</b> · {stance_text(r)}{target}{newest_text(r)}"
 
 
 def session_name(now):

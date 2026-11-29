@@ -60,15 +60,34 @@ def valuation(day, fresh=False):
         else:
             rows.append(("quy", f"lenh{o['id']}", f"{o['quy']} chờ khớp", o["tien"], o["tien"],
                          f"lệnh {o['dat'][8:]}/{o['dat'][5:7]}, khớp phiên {o['phien'][8:]}/{o['phien'][5:7]}"))
+    fallback_notes = []
     for i, g in enumerate(gold):
         price = quotes.get("vang", {}).get(g.kind)
-        value = g.taels * price if price else 0
         cost = g.taels * g.price * 1e6 if g.price else None
+        if price:
+            value = g.taels * price
+        else:  # nguồn giá lỗi và chưa có giá lưu: không tính vàng bằng 0, dùng giá gần nhất bot đã ghi, rồi tới giá vốn
+            value, why = gold_fallback(g, cost)
+            if why not in fallback_notes:
+                fallback_notes.append(why)
         rows.append(("vang", f"v{i}", gold_name(g.kind), value, cost, gold_amount(g.taels)))
+    notes += [f"🥇 Vàng: chưa lấy được giá, {why}" for why in fallback_notes]
     assets = sum(r[3] for r in rows if r[0] != "no")
     debts = sum(r[3] for r in rows if r[0] == "no")
     return {"rows": rows, "assets": assets, "debts": debts, "net": assets - debts, "notes": notes,
             "lailo": data.get("lailo", [])}
+
+def gold_fallback(lot, cost):
+    """(giá trị, câu giải thích) của lô vàng khi không có giá hiện tại: giá SJC gần nhất bot đã ghi (miếng SJC), không có thì
+    giá vốn, không có nữa thì 0 và nói rõ là chưa tính."""
+    history = gold_repo.price_history()
+    if lot.kind == "sjc" and history:
+        day = max(history)
+        return lot.taels * history[day] * 1e6, f"tạm tính theo giá SJC ngày {day[8:]}/{day[5:7]}"
+    if cost:
+        return cost, "tạm tính theo giá vốn"
+    return 0, "chưa tính được giá trị vàng chưa có giá vốn"
+
 
 def pending_orders():
     """Lệnh mua quỹ (/dautu) đã đặt, chưa khớp."""

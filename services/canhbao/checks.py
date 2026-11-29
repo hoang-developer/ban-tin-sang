@@ -78,7 +78,7 @@ def check_watchlist(state, now, watchlist=None):
 def check_news(state, now, keywords=None):
     state.setdefault("news_seen", [])
     keywords = [(k, rules.normalize(k)) for k in (rules.KEYWORDS if keywords is None else keywords)]
-    alerts = []
+    hits = []
     for source, url in rules.KEYWORD_FEEDS:
         try:
             items = marketdata.feed_items(url, None)
@@ -86,12 +86,17 @@ def check_news(state, now, keywords=None):
             print(f"[lỗi] tin {source}: {e!r}", file=sys.stderr)
             continue
         found = [((i.findtext("title") or "").strip(), (i.findtext("link") or "").strip()) for i in items]
-        alerts += [{"kind": "news", "keyword": k, "source": s, "link": link, "title": title}
-                   for k, s, link, title in rules.news_hits(state, source, found, keywords)]
+        hits += [h for h in rules.news_hits(state, source, found, keywords) if all(h[2] != x[2] for x in hits)]
+    sent, rest = hits[:NEWS_PER_RUN], hits[NEWS_PER_RUN:]  # tối đa 5 tin/lần cho đỡ phiền
+    alerts = [{"kind": "news", "keyword": k, "source": s, "link": link, "title": title} for k, s, link, title in sent]
+    if rest:  # phần còn lại gom một dòng; chưa đánh dấu đã báo nên lần sau vẫn tới lượt
+        alerts.append({"kind": "news_more", "count": len(rest)})
+    rules.mark_seen(state, [h[2] for h in sent])  # chỉ tin thật sự gửi mới được đánh dấu
     rules.trim_seen(state)
-    return alerts[:5], f"tin: {len(alerts)} tin mới khớp từ khóa"  # tối đa 5 tin/lần cho đỡ phiền
+    return alerts, f"tin: {len(hits)} tin mới khớp từ khóa" + (f", gửi {len(sent)}, còn {len(rest)}" if rest else "")
 
 
+NEWS_PER_RUN = 5  # tin từ khóa gửi tối đa mỗi lần kiểm tra
 CHECKS = [check_rain, check_air, check_gold, check_index, check_watchlist, check_news]
 
 

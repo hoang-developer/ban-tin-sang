@@ -42,13 +42,15 @@ class Chu(unittest.TestCase):
         buy = view.decision_lines(CFG, state())
         self.assertIn("🎯 Kế hoạch 10/2026 <b>8tr</b> · có 6tr", buy[0])
         self.assertIn("👉 <b>Mua 2.000.000đ</b>", buy[1])
-        self.assertIn("💰 Quỹ chờ 4tr", buy[-1])
+        self.assertIn("💰 Quỹ chờ 4tr", buy[-2])
+        self.assertIn("không phải khuyến nghị đầu tư", buy[-1])  # chân tin cố định dưới dòng "👉 Mua"
         self.assertIn("thiếu 1tr, tháng sau tự bù", view.decision_lines(CFG, state(short=True, need=3_000_000))[1])
         self.assertIn("Không mua</b>: quỹ cao hơn kế hoạch 1tr", "\n".join(view.decision_lines(CFG, state(buy=0, need=-1_000_000))))
         self.assertIn("Không mua: cần 2tr nhưng quỹ chờ có 4tr", "\n".join(view.decision_lines(CFG, state(buy=0))))
         before = view.decision_lines(CFG, state(), final=False)
         self.assertIn("cuối tháng mua ~<b>2tr</b>", before[1])
         self.assertEqual(view.decision_lines(CFG, state(skip=True, buy=0))[1], "⏸ Tháng này tạm dừng")
+        self.assertNotIn("không phải khuyến nghị đầu tư", "\n".join(view.decision_lines(CFG, state(), final=False)))
 
     def test_quy_cho_la_quy_dua_ra_cac_lenh(self):
         s = state(side={"ma": "VFF", "id": 1}, direct=1_000_000, side_buy=980_000, switch=1_000_000, switch_units=70.5,

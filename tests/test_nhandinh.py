@@ -24,8 +24,10 @@ def sample():
     quotes = {"AAA": quote(104000.0), "BBB": quote(98000.0, value=60e9), "CCC": quote(100000.0, value=5e9), "NOREF": quote(1, ref=0)}
     names = {"AAA": "Thép", "BBB": "Thép", "CCC": "Khác"}
     stocks, sectors = rules.board(quotes, names)
-    recs = rules.rec_rows({"AAA": [{"firm": "HSC", "type": "buy", "targetPrice": 120, "avgTargetPrice": 125},
-                                   {"firm": "VCI", "type": "HOLD", "targetPrice": 110}]}, {"AAA": 104000.0})
+    recs = rules.rec_rows({"AAA": [{"firm": "HSC", "type": "buy", "targetPrice": 120, "avgTargetPrice": 125,
+                                    "reportDate": "2026-11-12"},
+                                   {"firm": "VCI", "type": "HOLD", "targetPrice": 110, "reportDate": "2026-11-05"}]},
+                          {"AAA": 104000.0})
     index = {"VN-Index": (1250.0, 1240.0, 15e12, "200", "150", "40")}
     news = [{"nguon": "CafeF", "tieu_de": "AAA tăng", "link": "http://x?a=1&b=2", "luc": None, "tom_tat": "tóm tắt"}]
     return {"index": index, "stocks": stocks, "sectors": sectors, "recs": recs, "news": news, "symbols": {"AAA", "BBB", "CCC"}}
@@ -57,7 +59,8 @@ class Luat(unittest.TestCase):
     def test_khuyen_nghi_xep_hang(self):
         recs = rules.rec_rows({"AAA": [{"firm": "HSC", "type": "buy", "avgTargetPrice": 125}, {"firm": "VCI", "type": "HOLD"}],
                                "BBB": [{"firm": "SSI", "type": "x", "targetPrice": 0}]}, {"AAA": 100000.0})
-        self.assertEqual([(r["ma"], r["so"], r["loai"], r["muc_tieu"]) for r in recs], [("AAA", 2, "MUA", 125000), ("BBB", 1, "x", 0)])
+        self.assertEqual([(r["ma"], r["so"], r["phan_bo"], r["muc_tieu"]) for r in recs],
+                         [("AAA", 2, [("Mua", 1), ("Giữ", 1)], 125000), ("BBB", 1, [("x", 1)], 0)])
         self.assertAlmostEqual(recs[0]["con_tang"], 25.0)
         self.assertIsNone(recs[1]["con_tang"])
 
@@ -93,7 +96,7 @@ class DichVu(unittest.TestCase):
     def test_du_lieu_gui_ai_co_so_lieu(self):
         text = ai_service.ai_input(sample())
         self.assertIn("THỊ TRƯỜNG: VN-Index 1.250,00", text)
-        self.assertIn("KHUYẾN NGHỊ CỦA CÁC CTCK (30 ngày): AAA · 2 CTCK MUA", text)
+        self.assertIn("KHUYẾN NGHỊ CỦA CÁC CTCK (30 ngày): AAA · 2 CTCK: 1 Mua · 1 Giữ · mục tiêu TB 115k (+11%) · mới nhất 12/11", text)
         self.assertIn("- [CafeF] AAA tăng: tóm tắt", text)
 
     def test_cong_tac_tu_gui(self):
@@ -122,14 +125,15 @@ class ManHinh(unittest.TestCase):
         detail = view.recommendation_detail("AAA", [{"firm": "HSC", "type": "BUY", "targetPrice": 120, "reportDate": "2026-11-12"}], 100000.0)
         self.assertIn("12/11 HSC MUA 120k (+20%)", detail)
         self.assertIn("Nguồn VNDirect", detail)
-        self.assertIn("<b>AAA</b> · 2 CTCK MUA · mục tiêu 125k (+20%)", view.recommendation_list(data["recs"]))
+        self.assertIn("<b>AAA</b> · 2 CTCK: 1 Mua · 1 Giữ · mục tiêu TB 115k (+11%) · mới nhất 12/11",
+                      view.recommendation_list(data["recs"]))
 
     def test_tin_va_ban_tom_tat(self):
         data = sample()
         self.assertEqual(view.news_line(data["news"][0]), '• <a href="http://x?a=1&amp;b=2">AAA tăng</a> (CafeF)')
         lines = view.short_fallback(data)
         self.assertTrue(lines[0].startswith("🔥 Thép"))
-        self.assertIn("🎯 AAA +4,0%: 2 CTCK khuyến nghị MUA, mục tiêu 125k (+20%)", lines)
+        self.assertIn("🎯 AAA +4,0%: 2 CTCK: 1 Mua · 1 Giữ, mục tiêu TB 115k (+11%)", lines)
         self.assertEqual(view.headline(datetime(2026, 11, 13, 10, 15), data)[:30], "🧠 <b>Nhận định 10:15</b> · VN-")
 
 

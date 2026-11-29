@@ -28,5 +28,10 @@ def remove_at(index):
     return True
 
 
+def price_history():
+    """{ngày ISO: giá SJC miếng bán, triệu đồng/lượng} bot ghi mỗi tối (khóa keys.GOLD_HISTORY, dùng chung với bản tin)."""
+    return store.get(keys.GOLD_HISTORY, {}) or {}
+
+
 def clear():
     save([])

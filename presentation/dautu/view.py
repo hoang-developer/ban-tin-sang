@@ -5,6 +5,7 @@ from presentation.chitieu.view import BACK
 from domain.common.format import vn_num, vnd
 from domain.dautu.calendar import ym_of, ym_text
 from domain.dautu.plan import SWITCH_DAYS, WATCH, gop_of, side, them_of
+from domain.nhandinh.rules import DISCLAIMER
 from domain.dautu.text import arrow, gain_text, money, pct, units_text  # noqa: F401 (pct, arrow, gain_text dùng chung)
 
 
@@ -65,6 +66,8 @@ def decision_lines(cfg, s, final=True):
         lines.append(f"💰 Chưa đặt lệnh {money(s['money_now'])} · {s['side']['ma']} {money(s['side_value'] or 0)}")
     else:
         lines.append(f"💰 Quỹ chờ {money(s['cash'])}" + (f" + chưa để {money(s['unpaid'])}" if s["unpaid"] else ""))
+    if final:
+        lines.append(DISCLAIMER)  # "👉 Mua X" là phép tính theo kế hoạch VA của bạn, không phải lời khuyên đầu tư
     return lines
 
 

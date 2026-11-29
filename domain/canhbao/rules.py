@@ -14,7 +14,7 @@ RAIN_MIN_MM = 0.3          # từ 0,3 mm trong 15 phút (≈1,2 mm/giờ) thì t
 RAIN_COOLDOWN_HOURS = 3    # báo mưa xong thì im 3 tiếng
 AQI_ALERT = 150            # chỉ báo khi AQI vượt mức này và xấu hơn đầu ngày
 GOLD_STEP = 1.0            # báo khi giá bán vàng SJC đổi từ 1 triệu đồng/lượng trở lên
-INDEX_STEP_PCT = 1.5       # báo khi VN-Index tăng/giảm mỗi 1,5% trong phiên
+INDEX_STEP_PCT = 1.5       # báo khi VN-Index đổi từ 1,5% so với mốc báo gần nhất trong ngày (cả chiều đảo ngược)
 
 # Mã cổ phiếu -> (báo khi giá ≤ mức, báo khi giá ≥ mức), đơn vị nghìn đồng; None = bỏ qua
 WATCHLIST = {
@@ -108,13 +108,12 @@ def index_alert(state, now, t, c):
     if datetime.fromtimestamp(t[-1], timezone.utc).date() != now.date():
         return None
     pct = (c[-1] - c[-2]) / c[-2] * 100
-    step = int(abs(pct) // INDEX_STEP_PCT)
     today = now.date().isoformat()
     if state.get("index_day") != today:
-        state["index_day"], state["index_step"] = today, 0
-    if step <= state["index_step"]:
+        state["index_day"], state["index_level"] = today, 0.0  # mốc báo gần nhất, tính theo % so với hôm qua
+    if abs(pct - state.get("index_level", 0.0)) < INDEX_STEP_PCT:
         return pct, False
-    state["index_step"] = step
+    state["index_level"] = pct  # giảm 1,6% đã báo thì hồi về +1,6% (cách mốc 3,2%) cũng báo; trước đây chỉ báo khi đi xa hơn
     return pct, True
 
 
@@ -136,16 +135,21 @@ def normalize(text):
 
 
 def news_hits(state, source, items, keywords):
-    """Tin trong `items` [(tiêu đề, link)] khớp từ khóa chưa báo: [(từ khóa, nguồn, link, tiêu đề)].
-    keywords là [(từ khóa, dạng chuẩn hóa)]; link đã báo được ghi vào state['news_seen']."""
+    """Tin trong `items` [(tiêu đề, link)] khớp từ khóa chưa báo: [(từ khóa, nguồn, link, tiêu đề)]. Chưa ghi gì vào state:
+    tin nào thật sự gửi thì gọi mark_seen (tin chưa gửi vì quá giới hạn mỗi lần vẫn được báo ở lần sau)."""
     seen = state.setdefault("news_seen", [])
     hits = []
     for title, link in items:
         keyword = next((k for k, nk in keywords if nk in normalize(title)), None)
-        if keyword and link not in seen:
-            seen.append(link)
+        if keyword and link not in seen and all(h[2] != link for h in hits):
             hits.append((keyword, source, link, title))
     return hits
+
+
+def mark_seen(state, links):
+    """Ghi các link tin đã gửi, để không báo lại."""
+    seen = state.setdefault("news_seen", [])
+    seen += [link for link in links if link not in seen]
 
 
 def trim_seen(state):

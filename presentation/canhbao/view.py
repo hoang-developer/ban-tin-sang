@@ -26,6 +26,8 @@ def alert_text(a):
         word, icon = ("tăng", "🚀") if a["pct"] > 0 else ("giảm", "🔻")
         return (f"{icon} <b>VN-Index {word} mạnh</b>: {vn_num(a['close'])} điểm "
                 f"({vn_num(a['pct'], sign=True)}%)")
+    if kind == "news_more":
+        return f"📰 +{a['count']} tin khác khớp từ khóa: sẽ báo ở lần kiểm tra sau"
     if kind == "watch":
         return (f"🎯 <b>{a['symbol']} {a['word']} {vn_num(a['target'] * 1000, 0)}đ</b>: "
                 f"giá hiện tại {vn_num(a['price'] * 1000, 0)}đ")

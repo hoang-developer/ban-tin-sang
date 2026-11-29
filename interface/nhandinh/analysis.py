@@ -52,17 +52,17 @@ def tin_text(data=None):
     return view.tin_text(data["news"], now_vn())
 
 
-def brief(now=None, data=None):
-    """Tin nhận định ngắn (chữ, nút); chi tiết xem bằng các nút."""
+def brief(now=None, data=None, auto=False):
+    """Tin nhận định ngắn (chữ, nút); chi tiết xem bằng các nút. auto: tin bot tự gửi, chỉ nêu ngành và số liệu."""
     now = now or now_vn()
     data = data or gather()
     lines = [view.headline(now, data)]
-    smart = ai_service.ai_lines(data)
+    smart = ai_service.ai_lines(data, auto=auto)
     if smart:
         lines += smart
     else:
-        lines += view.short_fallback(data)
-    return "\n".join(lines), view.BUTTONS
+        lines += view.short_fallback(data, auto=auto)
+    return "\n".join(lines + [view.DISCLAIMER]), view.BUTTONS
 
 
 def nhandinh(args):
@@ -99,4 +99,4 @@ def scheduled(now):
     vni = data["index"].get("VN-Index")
     if not vni or not vni[2]:  # chưa có giao dịch (ngày nghỉ lễ)
         return None
-    return brief(now, data)
+    return brief(now, data, auto=True)
