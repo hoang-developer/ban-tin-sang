@@ -39,6 +39,11 @@ class DocSo(unittest.TestCase):
         self.assertEqual(value("/dautu dadat 1tr 9/9"), 1_000_000)  # 9/9 là ngày
         self.assertEqual(value("ăn 1tr 25/11"), 1_000_000)
 
+    def test_so_chu_ghep_khong_doc_sai(self):
+        for text in ("ăn phở ba lăm nghìn", "hai mươi lăm nghìn tiền xăng", "ba mươi lăm nghìn", "hai chục lăm nghìn"):
+            self.assertIsNone(parse_amount(text), text)  # không đoán: để AI hiểu, thay vì đọc "lăm nghìn" thành 5k
+        self.assertEqual(value("tiền xăng năm chục"), 50_000)  # chữ số đơn vẫn đọc
+
     def test_dem_so_tien(self):
         self.assertEqual(money_count("hai triệu và nửa triệu"), 2)
         self.assertEqual(money_count("bún bò 6 chục"), 0)  # chục có thể là số lượng: không tính là khoản có đơn vị

@@ -159,7 +159,11 @@ và chỉ ghi sau khi bạn bấm ✅ trên thẻ "Mình hiểu là…" (có nú
 - `mua 2 chỉ vàng nhẫn hết 27tr` · `gửi tiết kiệm VCB 50tr lãi 4,7% 6 tháng` · `vay anh Nam 10tr, mỗi tháng trả 2tr`
 - `nạp 2tr vào quỹ dự phòng` · `tài khoản Techcombank còn 14tr` · `cho Dương vay 2tr` · `nhận lương 19tr`
 - `sáng nay đặt mua 3tr VMEEF` · `bán 1300 HAG giá 12` · `đặt ngân sách ăn uống 3tr` · `hôm nay không tiêu gì`
-- Hỏi: `tôi còn nợ bao nhiêu?` · `quỹ lãi lỗ thế nào?` · `tháng này cà phê hết bao nhiêu?`
+- Hỏi: `tôi còn nợ bao nhiêu?` · `quỹ lãi lỗ thế nào?` · `tháng này cà phê hết bao nhiêu?` · `mỗi ngày được tiêu bao nhiêu?`. Câu hỏi về số
+  liệu của bạn (không phải khoản chi đã ghi) đi qua **planner**: AI chọn tối đa 3 công cụ chỉ đọc (chi theo kỳ/nhóm, ngân sách, chia lương,
+  tài sản, nợ, quỹ dự phòng, đầu tư), code chạy công cụ lấy số, rồi AI soạn câu từ số liệu **đã che tên** (khoản nợ, nhóm tự đặt thành mã
+  `N1`, `G1`; bot đổi lại sau); AI bận hay câu bị rào chắn thì bot trả câu mẫu do code dựng, luôn đúng số. Planner không bao giờ ghi gì; câu hỏi mơ hồ thì
+  bot hỏi lại bằng nút, ngoài khả năng ("bitcoin giá bao nhiêu") thì nói thẳng là chưa trả lời được.
 - Thiếu thông tin thì bot hỏi từng câu (có nút chọn nhanh, nút Bỏ qua), trả lời ngắn như `4,7%` hay `6 tháng`.
 - 📷 Ảnh lệnh mua/hoán đổi quỹ, đơn mua vàng, kết quả lệnh cổ phiếu: bot đọc, hỏi phần còn thiếu (ví dụ mã cổ phiếu)
   rồi hiện thẻ xác nhận.

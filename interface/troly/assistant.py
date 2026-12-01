@@ -21,6 +21,7 @@ from domain.chitieu import parse as parse_rules
 from domain.chitieu import flow
 from domain.chitieu import ambiguity, direction, risk
 from domain.troly import guardrails
+from domain.troly import planner as planner_rules
 from domain.chitieu import edit as edit_rules
 from domain.chitieu import refs as refs_rules
 from domain.chitieu.kinds import INCOME
@@ -41,7 +42,9 @@ from domain.luong.salary import Salary
 from repositories.chitieu import ledger as ledger_repo
 from repositories.luong import salary as salary_repo
 from repositories.troly import memory as memory_repo
+from presentation.troly import tools_view
 from services.chitieu import ledger as ledger_service
+from services.troly import planner as planner_service
 from domain.common.dates import WEEKDAYS
 from domain.common.format import vn_num
 from domain.troly.spec import (BEYOND, BEYOND_RE, CARD_SECONDS, CASH_IN, F, FILLER, GOLD_PRICE, NO_SPEND, PERIODS,  # noqa: F401
@@ -456,105 +459,6 @@ def clean(raw, text=None):
     if a.get("tien") and a["tien"] not in seen and len(sure) == 1 and sure[0] >= 1000:
         a["tien"] = int(sure[0])  # câu chỉ có một số tiền mà AI đọc khác: tin số code đọc
     return a
-
-
-def finance_facts(day):
-    """Số liệu tài chính bot tính sẵn, gửi kèm câu hỏi để AI trả lời thẳng (không tự tính). Phần nào lỗi thì bỏ."""
-    from interface.kehoach import plan as kehoach
-    ts, sono = features.taisan(), features.sono()
-    short = ts.short
-    lines = [f"Hôm nay {WEEKDAYS[day.weekday()]} {day:%d/%m/%Y}."]
-
-    def part(make):
-        try:
-            got = make()
-            if got:
-                lines.extend(got if isinstance(got, list) else [got])
-        except Exception as e:
-            print(f"[lỗi] số liệu cho AI: {e!r}", file=sys.stderr)
-
-    n = kehoach.numbers(day)
-
-    def month():
-        today = flow.spent([e for e in ledger_repo.load(day.strftime("%Y-%m")) if e["ngay"] == day.isoformat()],
-                           n["group"])
-        return (f"Tháng {day.month}: đã thu {short(n['income'])}" + (f" ({n['income_basis']})" if n["income_basis"] else "")
-                + f" · đã chi {short(n['spent'])} (không tính trả nợ) · hôm nay đã chi {short(today)}")
-
-    def spend():
-        s = kehoach.spendable(day, n)
-        if not s:
-            return None
-        left = "còn" if s["today_left"] >= 0 else "đã quá"
-        return (f"Mỗi ngày được tiêu: hôm nay {left} {short(abs(s['today_left']))}, mức {short(s['per_day'])}/ngày "
-                f"({kehoach.basis_text(s)})")
-
-    def plan():
-        steps = kehoach.steps(n)
-        todo = " · ".join(f"{label} {short(amount)}" for _, label, amount, _ in steps) or "đã làm hết"
-        left = n["left"]
-        return (f"Kế hoạch chia lương tháng {day.month}: việc còn lại: {todo}"
-                + (f" · {'còn dư' if left >= 0 else 'thiếu'} {short(abs(left))}" if left is not None else ""))
-
-    def accounts():
-        data = ts.load()
-        rows = []
-        for it in data["items"]:
-            if it["loai"] != "tien" or it.get("duphong") or it.get("dautu"):
-                continue
-            value = ts.main_balance(it, day) if it.get("chinh") else it["tien"]
-            rows.append(f"{it['ten']}{' (chính)' if it.get('chinh') else ''} {short(value)}")
-        return "Tài khoản: " + " · ".join(rows) if rows else None
-
-    def fund():
-        f = n["fund"]
-        if not f.monthly:
-            return "Quỹ dự phòng: chưa tính được (cần thêm ngày ghi chép)"
-        if not f.missing:
-            return f"Quỹ dự phòng {short(f.balance)}: đã đủ mục tiêu {f.months} tháng chi"
-        return (f"Quỹ dự phòng {short(f.balance)} / mục tiêu {short(f.target)} ({f.months} tháng chi thiết yếu "
-                f"{short(f.monthly)}) · cần {short(f.per_month)}/tháng để đủ trước {f.deadline:%m/%Y}")
-
-    def debts():
-        items = sono.active(n["data"])
-        if not items:
-            return "Nợ: không có"
-        parts = []
-        for d in items:
-            s = sono.schedule(d, day)
-            parts.append(f"{d['ten']} {short(d['tien'])} ({sono.interest_text(d)}"
-                         + (f", {short(d['thang'])}/tháng, xong ~{sono.ym_text(s[1])}" if s else "") + ")")
-        return f"Nợ còn {short(sum(d['tien'] for d in items))}: " + " · ".join(parts)
-
-    def invest():
-        dt = features.dautu()
-        cfg = dt.config()
-        if not dt.active(cfg):
-            return None
-        s = dt.status(cfg)
-        gain = s["value"] - s["invested"] if s["invested"] else 0
-        return (f"Đầu tư quỹ {cfg['ma']}: {dt.units_text(s['units'])} ccq ≈ {short(s['value'])}"
-                + (f", {'lãi' if gain >= 0 else 'lỗ'} {short(abs(gain))}" if s["invested"] else "")
-                + f" · kế hoạch tháng {short(s['plan'])} · nên mua tháng này ~{short(s['buy'])}"
-                + f" · quỹ chờ {short(s['cash'])}")
-
-    def assets():
-        v = ts.valuation(day)
-        kinds = {}
-        for kind, _, _, value, cost, _ in v["rows"]:
-            if kind != "no":
-                k = kinds.setdefault(kind, [0, 0])
-                k[0] += value
-                k[1] += cost or 0
-        names = {"cp": "cổ phiếu", "etf": "ETF", "quy": "quỹ mở", "vang": "vàng", "tietkiem": "tiết kiệm", "coin": "tiền số"}
-        held = [f"{names[k]} {short(a)}" + (f" ({'lãi' if a >= c else 'lỗ'} {short(abs(a - c))})" if c else "")
-                for k, (a, c) in kinds.items() if k in names]
-        return ([f"Đang giữ: {' · '.join(held)}"] if held else []) + [
-            f"Tài sản ròng {short(v['net'])} (tài sản {short(v['assets'])}, nợ {short(v['debts'])})"]
-
-    for make in (month, spend, plan, accounts, fund, debts, invest, assets):
-        part(make)
-    return "\n".join(lines)
 
 
 def ask_ai(text, day, context=None, personal=True, people=None, facts=None):
@@ -1274,6 +1178,64 @@ def chat_reply(a, text):
     return f"💬 {html.escape(body, quote=False)}" + (f"\n{footer}" if footer else ""), [[chitieu_ctx.BACK]]
 
 
+TOPIC_LINK = {"no": "no:xem", "du_phong": "dp:xem", "dau_tu": "dt:xem", "tai_san": "m:tien", "ke_hoach": "m:lt", "ngan_sach": "m:ns",
+              "chi_tieu": "m:chi"}
+ASK_BUTTONS = [[("🏦 Tài sản", "m:tien"), ("💳 Nợ", "no:xem"), ("💸 Chi tiêu", "m:chi")], [chitieu_ctx.BACK]]
+
+
+def planner_down(text, now, question):
+    """Planner không dùng được (AI bận, kế hoạch hỏng, không có số liệu): bậc dự phòng như trước, không im lặng, không tự đoán."""
+    if question:
+        if features.phantich().about_spending(text, now.date()):
+            return features.phantich().hoi(text, now.date())  # câu hỏi về chi tiêu đã ghi: sổ trả lời được
+        return cannot_answer(text)
+    return unsure(text, down=True)
+
+
+def planned_answer(text, results, topic):
+    """Câu trả lời cho câu hỏi số liệu: AI soạn từ số liệu đã che tên, qua rào chắn; không soạn được hoặc bị chặn thì dùng câu mẫu do code
+    dựng (luôn đúng số)."""
+    body = None
+    try:
+        written, names = planner_service.compose(text, results)
+        screened = guardrails.screen(written, allowed_tickers(text)) if written else None
+        body = planner_rules.restore_names(screened, names) if screened else None
+    except Exception as e:
+        print(f"[lỗi] AI soạn câu trả lời: {e!r}", file=sys.stderr)
+    link = TOPIC_LINK.get(topic)
+    rows = [[("🔎 Xem chi tiết", link), chitieu_ctx.BACK]] if link else [[chitieu_ctx.BACK]]
+    return "💬 " + html.escape(body or tools_view.template_all(results), quote=False), rows
+
+
+def plan_reply(text, now, chat, question):
+    """Planner (docs/thiet-ke-planner.md): tin không phải việc ghi mà luật không xử lý được (câu hỏi, xã giao, khái niệm) đi qua đây. Trả câu
+    trả lời; None nếu tin là việc ghi hay planner không áp dụng (đi tiếp đường hiểu một việc như cũ). Planner không bao giờ ghi gì."""
+    if not ai_client.key():
+        return None
+    names = known_names()
+    if not planner_rules.applies(text, question, bool(parse_amount(text)), mentions(text, TRIGGER_RE), bool(names_in(text, names))):
+        return None
+    try:
+        plan = planner_service.plan(text, now.date(), now, chat)
+    except Exception as e:
+        print(f"[lỗi] planner lượt 1: {e!r}", file=sys.stderr)
+        return planner_down(text, now, question)
+    intent = plan["y_dinh"]
+    if intent == "ghi_viec":
+        return None  # việc ghi: đường cũ (ask_ai → risk → thẻ)
+    memory_repo.remember(chat, intent, plan["chu_de"], plan["cong_cu"], now)
+    if intent == "hoi_lai":
+        return f"🤔 {html.escape(plan['hoi_lai'])}", ASK_BUTTONS
+    if intent == "ngoai_pham_vi":
+        return cannot_answer(text)
+    if intent == "tro_chuyen":
+        return chat_reply({"kieu": plan["kieu"], "cau": plan["cau"]}, text)
+    results = planner_service.run_tools(plan, now.date())
+    if not results:
+        return planner_down(text, now, question)
+    return planned_answer(text, results, plan["chu_de"])
+
+
 def ambiguous_amount(text, now):
     """Tin có khoản mua sắm lớn ghi số trơn ("mua laptop 35"): thẻ hỏi 35k, 350k hay 35tr; None nếu không có dòng nào mơ hồ."""
     for line in text.splitlines():
@@ -1493,13 +1455,7 @@ def understand(text, now, chat, question=False):
     """Hiểu một tin tự do. Trả câu trả lời; None nếu là khoản chi thường (để ghi như cũ). question: tin là câu hỏi,
     AI bận thì trả lời bằng sổ chi tiêu như trước."""
     try:
-        facts = None
-        if question:
-            try:
-                facts = finance_facts(now.date())
-            except Exception as e:
-                print(f"[lỗi] số liệu cho AI: {e!r}", file=sys.stderr)
-        a = ask_ai(text, now.date(), facts=facts)
+        a = ask_ai(text, now.date())  # số liệu cá nhân chỉ đi qua planner (đã che tên), không kèm theo đường hiểu một việc
     except Exception as e:
         print(f"[lỗi] AI hiểu câu: {e!r}", file=sys.stderr)
         if question:

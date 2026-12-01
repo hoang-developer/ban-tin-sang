@@ -276,9 +276,10 @@ class MoiNgayDuocTieu(unittest.TestCase):
     def test_hoi_bang_cau_thuong(self):
         setup_month()
         h.say("cơm trưa 50k")
-        h.AI.replies["hôm nay còn được tiêu bao nhiêu"] = {"viec": "xem", "man": "du_bao"}
-        text, _ = h.say("hôm nay còn được tiêu bao nhiêu")
-        self.assertIsNotNone(spend_number(text), text)
+        h.plan("hôm nay còn được tiêu bao nhiêu", {"y_dinh": "hoi_so", "cong_cu": [{"ten": "moi_ngay_duoc_tieu"}], "chu_de": "ke_hoach"})
+        text, buttons = h.say("hôm nay còn được tiêu bao nhiêu")
+        self.assertRegex(text, r"Mỗi ngày được tiêu \S+, hôm nay còn \S+\.")  # câu mẫu đúng số: AI soạn chưa có nên dùng mẫu
+        self.assertIn("m:lt", buttons)
 
 
 class ChuyenTien(unittest.TestCase):

@@ -100,9 +100,9 @@ class CauHoiNgoaiSo(unittest.TestCase):
         self.assertNotIn("Tổng", reply)
 
     def test_ai_khong_hieu_thi_hoi_lai_khong_dem_so_chi_ra_dap(self):
-        h.AI.replies["bitcoin giá bao nhiêu"] = {"viec": "khac"}
+        h.AI.replies["bitcoin giá bao nhiêu"] = {"viec": "khac"}  # không phải kế hoạch hợp lệ
         reply, _ = h.say("bitcoin giá bao nhiêu")
-        self.assertIn("Mình chưa rõ câu này", reply)
+        self.assertIn("chưa trả lời được", reply)
         self.assertNotIn("Tổng", reply)
 
     def test_cau_hoi_ve_chi_tieu_van_tra_bang_so(self):
