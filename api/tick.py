@@ -4,7 +4,6 @@ GET /api/tick?key=<khóa>: chạy các việc đã tới giờ (lich.py). Khóa 
 """
 import hmac
 import sys
-from datetime import datetime
 from pathlib import Path
 from urllib.parse import parse_qs
 
@@ -14,7 +13,7 @@ from infrastructure import kho  # noqa: E402
 from repositories import keys  # noqa: E402
 from interface.lich import jobs as lich  # noqa: E402
 from infrastructure import telegram as tg  # noqa: E402
-from infrastructure.clock import VN_TZ  # noqa: E402
+from infrastructure import clock  # noqa: E402
 
 
 def respond(start_response, status, text):
@@ -31,7 +30,7 @@ def app(environ, start_response):
     if not kho.ready():
         # Mã lỗi để GitHub Actions biết mà tự chạy cảnh báo theo cách cũ
         return respond(start_response, "503 Service Unavailable", "chưa có kho dữ liệu (xem README)")
-    now = datetime.now(VN_TZ)
+    now = clock.now_vn()
     # Hai lời gọi sát nhau (cron-job.org và GitHub) thì chỉ một lượt chạy
     if not kho.put_new(keys.TICK_LOCK, now.isoformat(), 300):
         return respond(start_response, "200 OK", "lượt khác đang chạy")

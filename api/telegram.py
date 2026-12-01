@@ -7,7 +7,6 @@ import hmac
 import json
 import os
 import sys
-from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # để import các file ở thư mục gốc
@@ -15,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # để import 
 from infrastructure import kho  # noqa: E402
 from repositories import keys  # noqa: E402
 from infrastructure import telegram as tg  # noqa: E402
-from infrastructure.clock import VN_TZ  # noqa: E402
+from infrastructure import clock  # noqa: E402
 from interface.lenh.bot import MENU, answer, answer_location, on_button  # noqa: E402
 
 
@@ -50,7 +49,7 @@ def handle_button(query):
     if str(chat_id) != tg.owner_chat():
         tg.call("answerCallbackQuery", callback_query_id=query["id"])
         return
-    tg.handle_button(query, on_button, datetime.now(VN_TZ))
+    tg.handle_button(query, on_button, clock.now_vn())
 
 
 def setup(host):

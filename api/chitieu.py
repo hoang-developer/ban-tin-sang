@@ -8,7 +8,6 @@ import json
 import os
 import sys
 import urllib.parse
-from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # để import các file ở thư mục gốc
@@ -22,7 +21,7 @@ from interface.chitieu import dedupe  # noqa: E402
 from repositories.chitieu import groups as groups_repo  # noqa: E402
 from services.chitieu import ai_sort  # noqa: E402
 from infrastructure import telegram as tg  # noqa: E402
-from infrastructure.clock import VN_TZ  # noqa: E402
+from infrastructure import clock  # noqa: E402
 
 
 AI_DEADLINE = 50  # giây: tổng thời gian chờ AI trong một lượt xử lý tin
@@ -46,9 +45,9 @@ def handle_message(message, tok):
         print(f"[lỗi] sendChatAction: {e!r}", file=sys.stderr)
     try:
         if image:  # ảnh hóa đơn, màn hình chuyển khoản (chữ kèm ảnh là ghi chú / #nhóm)
-            reply = docanh.photo(message, tok, datetime.now(VN_TZ))
+            reply = docanh.photo(message, tok, clock.now_vn())
         else:
-            reply = chitieu_bot.answer(text, datetime.now(VN_TZ), chat_id)
+            reply = chitieu_bot.answer(text, clock.now_vn(), chat_id)
     except Exception as e:
         print(f"[lỗi] trả lời {text or 'ảnh'!r}: {e!r}", file=sys.stderr)
         reply = "⚠️ Bot gặp lỗi, thử lại sau nhé."
@@ -63,7 +62,7 @@ def handle_button(query, tok):
     if dedupe.repeated_press(query):  # bấm đúp: lượt đầu đang làm, lượt này chỉ cho nút thôi quay
         tg.call("answerCallbackQuery", tok, callback_query_id=query["id"])
         return
-    tg.handle_button(query, chitieu_bot.on_button, datetime.now(VN_TZ), tok)
+    tg.handle_button(query, chitieu_bot.on_button, clock.now_vn(), tok)
 
 
 def try_page(environ):
@@ -77,7 +76,7 @@ def try_page(environ):
         return None
     from interface.troly import assistant as troly
     groups_repo.reset()
-    return troly.try_text(query["hieu"][0], datetime.now(VN_TZ).date())
+    return troly.try_text(query["hieu"][0], clock.now_vn().date())
 
 
 def status_page(environ, tok):

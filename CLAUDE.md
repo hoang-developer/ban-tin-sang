@@ -6,7 +6,7 @@ Hai bot Telegram tiếng Việt chạy trên Vercel (Python, chỉ dùng thư vi
 - **Bot chi tiêu** (`api/chitieu.py`): nhắn "cà phê 35k" thì ghi và tự xếp nhóm; kèm tài sản, nợ, tiết kiệm, quỹ dự phòng, đầu tư quỹ mở, kế hoạch chia lương, trợ lý hiểu câu thường (AI Gemini, gói miễn phí).
 - **Việc theo giờ** (`api/tick.py`): được gọi mỗi 15 phút (cron-job.org, GitHub Actions dự phòng) để chạy `interface/lich/jobs.py`.
 
-Mô tả cho người dùng ở `README.md`; lịch sử và lý do refactor ở `plan.md`; luồng xử lý tin nhắn ở `docs/luong-tin-nhan.md`; kế hoạch đang làm ở `docs/ke-hoach-nghiep-vu.md` (sửa số liệu sai, giai đoạn 0) và `docs/ke-hoach-tro-ly.md` (trợ lý hiểu câu thường): đọc hai file này trước khi đổi nghiệp vụ.
+Mô tả cho người dùng ở `README.md`; lịch sử và lý do refactor ở `plan.md`; luồng xử lý tin nhắn ở `docs/luong-tin-nhan.md`; kế hoạch đang làm ở `docs/ke-hoach-nghiep-vu.md` (sửa số liệu sai, giai đoạn 0) và `docs/ke-hoach-tro-ly.md` (trợ lý hiểu câu thường; thiết kế planner giai đoạn 3 ở `docs/thiet-ke-planner.md`): đọc các file này trước khi đổi nghiệp vụ.
 
 ## Kiến trúc: 6 lớp, mỗi lớp một thư mục, bên trong chia theo chức năng
 
