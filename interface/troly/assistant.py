@@ -414,9 +414,14 @@ def echo(job, jobs):
     return job["viec"] == "thu" and any(job.get("tien") and job["tien"] == j.get("tien") for j in cash_in)
 
 
-def clean(raw, text=None):
+INTERNAL_FIELDS = frozenset({"muc", "lenh"})  # mã ngăn tài sản (đối chiếu), mã lệnh hoán đổi: do nút đặt, không lấy từ AI
+BUTTON_ONLY = frozenset({"doi_chieu", "doi_chieu_sl"})  # việc chỉ bắt đầu từ nút; AI trả việc này cho câu mới thì coi như không hiểu
+
+
+def clean(raw, text=None, ongoing=None):
     """JSON của AI -> việc hợp lệ: bỏ trường lạ, sai kiểu; số tiền chính đối chiếu với số code đọc được trong câu.
-    Nhiều việc: {"viec": "_nhieu", "ds": [...]}; trả lời câu hỏi: {"viec": "tra_loi", "cau", "man"}."""
+    Nhiều việc: {"viec": "_nhieu", "ds": [...]}; trả lời câu hỏi: {"viec": "tra_loi", "cau", "man"}. ongoing: việc đang làm dở (tin là câu
+    trả lời cho việc đó), chỉ khi đó mới nhận việc chỉ mở bằng nút (BUTTON_ONLY)."""
     job = raw.get("viec") if isinstance(raw, dict) else None
     if job == "nhieu":
         pairs = [(x, clean(x)) for x in (raw.get("ds") or []) if isinstance(x, dict)][:6]
@@ -451,8 +456,12 @@ def clean(raw, text=None):
         return a
     if job not in JOBS:
         return {"viec": "khac"}
+    if job in BUTTON_ONLY and job != ongoing:
+        return {"viec": "khac"}  # việc chỉ mở bằng nút (cần mã ngăn tài sản): AI không tự chọn được ngăn nào
     a = {"viec": job}
     for f in JOBS[job]["truong"]:
+        if f["ten"] in INTERNAL_FIELDS:
+            continue  # mã nội bộ chỉ nút bấm đặt; AI đoán mã sẽ sửa nhầm ngăn, nhầm lệnh
         v = value_of(f, raw.get(f["ten"]))
         if v is not None:
             a[f["ten"]] = v
@@ -478,7 +487,7 @@ def ask_ai(text, day, context=None, personal=True, people=None, facts=None):
     if not isinstance(raw, dict):
         raise RuntimeError(f"AI trả lời không đúng dạng: {out[:100]!r}")
     print(f"[hiểu] {model}: {raw.get('viec')}", file=sys.stderr)
-    return clean(raw, None if context else text)
+    return clean(raw, None if context else text, context[0]["viec"] if context else None)
 
 
 # ---- Trạng thái hội thoại, thẻ xác nhận --------------------------------------------------
@@ -1233,9 +1242,10 @@ def plan_reply(text, now, chat, question):
     intent = plan["y_dinh"]
     if intent == "ghi_viec":
         return None  # việc ghi: đường cũ (ask_ai → risk → thẻ)
-    memory_repo.remember(chat, intent, plan["chu_de"], plan["cong_cu"], now)
-    if intent == "hoi_lai":
-        return f"🤔 {html.escape(plan['hoi_lai'])}", ASK_BUTTONS
+    if intent != "hoi_so":  # câu hỏi số liệu: nhớ sau khi chạy, chỉ những công cụ đã qua danh sách trắng
+        memory_repo.remember(chat, intent, plan["chu_de"], [], now)
+    if intent == "hoi_lai":  # câu AI viết cũng qua rào chắn như câu trò chuyện
+        return f"🤔 {html.escape(guardrails.ask_back(plan['hoi_lai'], allowed_tickers(text)))}", ASK_BUTTONS
     if intent == "ngoai_pham_vi":
         return cannot_answer(text)
     if intent == "tro_chuyen":
@@ -1243,6 +1253,7 @@ def plan_reply(text, now, chat, question):
             return f"💬 {html.escape(budget_service.notice(now))}\nMình vẫn ghi chi tiêu và trả lời số liệu như thường.", [[chitieu_ctx.BACK]]
         return chat_reply({"kieu": plan["kieu"], "cau": plan["cau"]}, text)
     results = planner_service.run_tools(plan, now.date())
+    memory_repo.remember(chat, intent, plan["chu_de"], [{"ten": r["ten"], "tham_so": r["tham_so"]} for r in results], now)
     if not results:
         return planner_down(text, now, question)
     return planned_answer(text, results, plan["chu_de"])
@@ -1268,8 +1279,14 @@ EDIT_WHY = {"khong_con": "Khoản này đã xóa rồi", "dau_tu": "Dòng lãi/l
             "tra_no": "Khoản trả nợ gắn với sổ nợ nên không đổi số tiền được: ↩️ Hoàn tác rồi ghi lại để dư nợ tính đúng"}
 
 
-def apply_edit(reference, changes, now):
-    """Sửa khoản đã ghi; trả tin báo (kèm nút như tin "Đã ghi") hoặc câu giải thích vì sao chưa sửa được."""
+def apply_edit(reference, changes, now, confirmed=False):
+    """Sửa khoản đã ghi; trả tin báo (kèm nút như tin "Đã ghi") hoặc câu giải thích vì sao chưa sửa được. Sửa số tiền thành số rất lớn
+    (từ risk.DOUBLE_LIMIT, thường là gõ thừa số 0) thì hỏi lại bằng thẻ như khi ghi khoản mới (domain/chitieu/risk.py)."""
+    if not confirmed and abs(changes.get("tien") or 0) >= risk.DOUBLE_LIMIT:
+        cid = kho.command("INCR", keys.CARD_COUNTER)
+        common.put_card(cid, {"viec": "_sua", "ref": reference, "doi": changes})
+        return (f"⚠️ Sửa thành <b>{vnd(changes['tien'])}</b>? Số này rất lớn, kiểm tra lại giúp mình.",
+                [[("✅ Đúng, sửa", f"y:suaok:{cid}"), ("❌ Không sửa", f"y:huy:{cid}")]])
     status, e = ledger_service.update(reference, changes)
     if status != "ok":
         return EDIT_WHY[status]
@@ -1337,7 +1354,7 @@ def short_reply(text, now, chat):
         else:
             kind = "kep" if a.get("kep") and not a.get("kep_xong") else "chi"
     else:
-        kind = {"_luong": "luong", "_xoa": "kp"}.get(a["viec"])
+        kind = {"_luong": "luong", "_xoa": "kp", "_sua": "suaok"}.get(a["viec"])
     if kind is None:
         return "Thẻ ở trên cần chọn một nút (mình không đoán ý bạn), bấm giúp mình nhé."
     toast, action = on_button(f"{kind}:{cid}", {"chat": {"id": chat}}, now)
@@ -1639,6 +1656,9 @@ def on_button(arg, message, now):
     if kind == "thu" and a.get("viec") == "_chi":  # "mẹ cho 500k": hóa ra là tiền về
         kho.delete(keys.card(cid))
         return "Đã ghi thu", ("edit", lambda: chitieu_bot.record_text("+ " + a["cau"], now))
+    if kind == "suaok" and a.get("viec") == "_sua":  # sửa thành số rất lớn: đã xác nhận
+        kho.delete(keys.card(cid))
+        return "Đã sửa", ("edit", lambda: apply_edit(a["ref"], a["doi"], now, confirmed=True))
     if kind == "luong" and a.get("viec") == "_luong":
         kho.delete(keys.card(cid))
         return "Đã cập nhật", ("edit", lambda: update_salary(a["tien"]))

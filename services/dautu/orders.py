@@ -240,7 +240,9 @@ def fix_units(text):
     parts = text.split()
     sd = side(cfg)
     other = bool(sd) and any(plain(x) == sd["ma"].lower() for x in parts[1:])
-    code = sd["ma"] if other else cfg["ma"]
+    code = sd["ma"] if other else cfg.get("ma")
+    if not code:
+        return "Chưa có lệnh nào đã khớp để sửa"  # chưa bật đầu tư quỹ mở
     done = [o for o in cfg.get("lenh", []) if o["trang_thai"] == "khop"
             and (o.get("quy") == code and o.get("loai") != "doi" if other else goes_main(cfg, o))]
     try:
