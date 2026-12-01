@@ -116,6 +116,13 @@ class TrenBot(unittest.TestCase):
         self.assertIn("Nợ còn 10tr: chú Tư còn 10tr", text)
         self.assertNotIn("FPT", text)
 
+    def test_cau_ai_co_so_lech_thi_dung_cau_mau(self):
+        h.plan("còn nợ bao nhiêu", {"y_dinh": "hoi_so", "cong_cu": [{"ten": "no"}], "chu_de": "no"})
+        h.compose("còn nợ bao nhiêu", "Bạn còn nợ N1 tổng cộng 12tr, trả 2tr mỗi tháng.")  # số thật là 10tr
+        text, _ = h.say("còn nợ bao nhiêu")
+        self.assertIn("Nợ còn 10tr: chú Tư còn 10tr", text)
+        self.assertNotIn("12tr", text)
+
     def test_cong_cu_toi_da_3_va_so_sanh_hai_ky(self):
         h.plan("so sánh giúp mình hai kỳ", {"y_dinh": "hoi_so", "chu_de": "chi_tieu", "cong_cu": [
             {"ten": "chi_theo_nhom", "tham_so": {"nhom": "ăn uống", "ky": "thang"}},

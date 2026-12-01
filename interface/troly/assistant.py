@@ -22,6 +22,7 @@ from domain.chitieu import flow
 from domain.chitieu import ambiguity, direction, risk
 from domain.troly import guardrails
 from domain.troly import planner as planner_rules
+from domain.troly import verify
 from domain.chitieu import edit as edit_rules
 from domain.chitieu import refs as refs_rules
 from domain.chitieu.kinds import INCOME
@@ -1199,6 +1200,11 @@ def planned_answer(text, results, topic):
     try:
         written, names = planner_service.compose(text, results)
         screened = guardrails.screen(written, allowed_tickers(text)) if written else None
+        if screened:
+            wrong = verify.check(screened, [r["so_lieu"] for r in results if r.get("so_lieu")])
+            if wrong:
+                print(f"[cảnh báo] câu AI có số không khớp số liệu {wrong}, dùng câu mẫu", file=sys.stderr)
+                screened = None
         body = planner_rules.restore_names(screened, names) if screened else None
     except Exception as e:
         print(f"[lỗi] AI soạn câu trả lời: {e!r}", file=sys.stderr)
