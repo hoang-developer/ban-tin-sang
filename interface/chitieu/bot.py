@@ -90,6 +90,7 @@ def respond(text, now, chat=None):
     parts = text.split()
     if parts and parts[0].startswith("/"):
         helper.forget(chat)  # gõ lệnh: bỏ việc đang hỏi dở
+        helper.forget_memory(chat)  # và bỏ trí nhớ hội thoại ngắn
         command = parts[0][1:].split("@")[0].lower()
         if command in COMMANDS:
             return COMMANDS[command][1](parts[1:])

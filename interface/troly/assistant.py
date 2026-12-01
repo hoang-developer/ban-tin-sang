@@ -20,6 +20,7 @@ from repositories import keys
 from domain.chitieu import parse as parse_rules
 from domain.chitieu import flow
 from domain.chitieu import ambiguity, direction, risk
+from domain.troly import guardrails
 from domain.chitieu import edit as edit_rules
 from domain.chitieu import refs as refs_rules
 from domain.chitieu.kinds import INCOME
@@ -39,6 +40,7 @@ from interface.chitieu import features
 from domain.luong.salary import Salary
 from repositories.chitieu import ledger as ledger_repo
 from repositories.luong import salary as salary_repo
+from repositories.troly import memory as memory_repo
 from services.chitieu import ledger as ledger_service
 from domain.common.dates import WEEKDAYS
 from domain.common.format import vn_num
@@ -300,6 +302,10 @@ def prompt(day, personal=True, facts=None, people=None):
         + '- "xem": ra lệnh mở, xem một màn hình (mở…, xem…, cho xem…)' + ("" if facts else ", hoặc hỏi về nợ, tài sản, quỹ, kế hoạch") + '. "man" là '
         'một trong: tong_quan, chi_tieu (báo cáo chi tiêu; thêm "ky": ngay | tuan | thang | thangtruoc), tai_san, no, '
         'ke_hoach, chia_luong, du_phong, dau_tu, tiet_kiem, suc_khoe, lich_su, bieu_do, du_bao, ngan_sach, huong_dan.\n'
+        '- "tro_chuyen": chào hỏi, cảm ơn, hỏi bot làm được gì, hoặc hỏi KHÁI NIỆM tài chính chung không cần số liệu của người dùng '
+        '(lãi suất kép là gì, ETF là gì, lạm phát). "kieu": "xa_giao" | "khai_niem"; "cau": trả lời tiếng Việt, tối đa 4 câu, xưng "mình"/"bạn". '
+        'KHÔNG nêu mã cổ phiếu hay quỹ cụ thể, KHÔNG khuyên mua bán, KHÔNG hứa lợi nhuận, KHÔNG nói giá hay tin tức hiện tại (không có dữ liệu: nói '
+        'chưa có), chỉ giải thích chung.\n'
         '- "khac": không thuộc việc nào ở trên, hoặc không hiểu.\n'
         "Quy tắc: số tiền là số nguyên đồng (35k = 35000; 1tr2 = 1200000; 1tr287k = 1287000; 2 củ = 2000000; 1 tỷ = "
         "1000000000). Ngày viết YYYY-MM-DD (\"hôm qua\" là ngày trước hôm nay). Chỉ điền trường người dùng có nói, không "
@@ -336,7 +342,10 @@ def prompt(day, personal=True, facts=None, people=None):
            'bao giờ trả xong thẻ → {"viec": "tra_loi", "cau": "Thẻ … trả xong khoảng … (theo SỐ LIỆU)", "man": "no"}\n'
            if facts else
            'tôi còn nợ bao nhiêu → {"viec": "xem", "man": "no"}\n')
-        + 'mở sổ nợ → {"viec": "xem", "man": "no"}'
+        + 'mở sổ nợ → {"viec": "xem", "man": "no"}\n'
+        'chào bot → {"viec": "tro_chuyen", "kieu": "xa_giao", "cau": "Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản…"}\n'
+        'lãi suất kép là gì → {"viec": "tro_chuyen", "kieu": "khai_niem", "cau": "Lãi kép là lãi tính trên cả gốc lẫn lãi đã '
+        'cộng dồn từ các kỳ trước…"}'
         + (("\n" + personal_context()) if personal else "") + (("\n" + people) if people else "")
         + (f"\nSỐ LIỆU (bot đã tính sẵn, đúng tới hôm nay):\n{facts}" if facts else ""))
 
@@ -417,6 +426,10 @@ def clean(raw, text=None):
         if not answer:
             return {"viec": "xem", "man": man or "tong_quan"}
         return {"viec": "tra_loi", "cau": answer, **({"man": man} if man else {})}
+    if job == "tro_chuyen":
+        answer = str(raw.get("cau") or "").strip()
+        kind = "khai_niem" if raw.get("kieu") == "khai_niem" else "xa_giao"
+        return {"viec": "tro_chuyen", "kieu": kind, "cau": answer[:1200]} if answer else {"viec": "khac"}
     if job == "xem":
         man = raw.get("man")
         return {"viec": "xem", "man": man if man in SCREENS else "tong_quan",
@@ -566,6 +579,10 @@ def ask_ai(text, day, context=None, personal=True, people=None, facts=None):
 
 def chat_key(chat):
     return keys.conversation(chat)
+
+
+def forget_memory(chat):
+    memory_repo.clear(chat)
 
 
 def state(chat):
@@ -1239,6 +1256,24 @@ def ask_record(text, reason, day=None):
             [[("✅ Đúng, ghi", f"y:chi:{cid}"), ("❌ Không ghi", f"y:huy:{cid}")]])
 
 
+def allowed_tickers(text):
+    """Mã người dùng được phép thấy trong câu trò chuyện: mã họ vừa nhắc và mã họ đang giữ (cổ phiếu, ETF, quỹ)."""
+    out = set(guardrails.TICKER.findall(text or ""))
+    try:
+        out |= {str(it["ma"]).upper() for it in features.taisan().load()["items"] if it.get("ma")}
+    except Exception as e:
+        print(f"[lỗi] mã đang giữ cho rào chắn: {e!r}", file=sys.stderr)
+    return out
+
+
+def chat_reply(a, text):
+    """Việc tro_chuyen: câu AI viết qua rào chắn (domain/troly/guardrails.py); bị chặn thì dùng câu mẫu, không để lọt lời khuyên."""
+    body, footer, blocked = guardrails.reply(a["kieu"], a["cau"], allowed_tickers(text))
+    if blocked:
+        print(f"[chặn] câu trò chuyện của AI bị rào chắn giữ lại: {a['cau'][:80]!r}", file=sys.stderr)
+    return f"💬 {html.escape(body, quote=False)}" + (f"\n{footer}" if footer else ""), [[chitieu_ctx.BACK]]
+
+
 def ambiguous_amount(text, now):
     """Tin có khoản mua sắm lớn ghi số trơn ("mua laptop 35"): thẻ hỏi 35k, 350k hay 35tr; None nếu không có dòng nào mơ hồ."""
     for line in text.splitlines():
@@ -1401,6 +1436,8 @@ def handle(a, text, now, chat):
         return screen(a, text, now)
     if job == "tra_loi":
         return answer(a)
+    if job == "tro_chuyen":
+        return chat_reply(a, text)
     if job == "_nhieu":
         return start_many(a["ds"], chat, now)
     if job == "khong_tieu":
@@ -1432,6 +1469,26 @@ def cannot_answer(text):
             [[("💰 Tiền của tôi", "m:tien"), ("💳 Sổ nợ", "no:xem")], [("📊 Chi tiêu tháng", "bc:thang"), chitieu_ctx.BACK]])
 
 
+MAN_TOPIC = {"no": "no", "du_phong": "du_phong", "dau_tu": "dau_tu", "tai_san": "tai_san", "ke_hoach": "ke_hoach",
+             "chia_luong": "ke_hoach", "ngan_sach": "ngan_sach", "chi_tieu": "chi_tieu", "tiet_kiem": "tai_san"}
+
+
+def remember_turn(chat, a, now):
+    """Ghi nhãn của lượt vừa hiểu vào trí nhớ ngắn (docs/thiet-ke-planner.md mục 5): chỉ ý định và chủ đề, không có chữ nào của người
+    dùng hay của AI. Planner (PR 3.4) đọc để hiểu câu nối tiếp ("còn tháng trước thì sao?")."""
+    job = a["viec"]
+    if job in ("hoi", "tra_loi", "xem"):
+        intent = "xem" if job == "xem" else "hoi_so"
+        topic = "chi_tieu" if job == "hoi" else MAN_TOPIC.get(a.get("man"), "chung")
+    elif job == "tro_chuyen":
+        intent, topic = "tro_chuyen", "chung"
+    elif job == "khac":
+        intent, topic = "ngoai_pham_vi", "chung"
+    else:
+        intent, topic = "ghi_viec", "chung"
+    memory_repo.remember(chat, intent, topic, [], now)
+
+
 def understand(text, now, chat, question=False):
     """Hiểu một tin tự do. Trả câu trả lời; None nếu là khoản chi thường (để ghi như cũ). question: tin là câu hỏi,
     AI bận thì trả lời bằng sổ chi tiêu như trước."""
@@ -1452,6 +1509,7 @@ def understand(text, now, chat, question=False):
         if parse_amount(text) and re.match(r"tra (?:no|gop|tien)(?!\w)", plain(text.strip())):
             return None  # "trả nợ chú Tư 5tr": ghi như trước, sổ nợ tự trừ
         return unsure(text, down=True)
+    remember_turn(chat, a, now)
     return handle(a, text, now, chat)
 
 

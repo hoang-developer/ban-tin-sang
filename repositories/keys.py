@@ -88,6 +88,11 @@ def conversation(chat):
     return f"chitieu:cho:{chat or 0}"
 
 
+def conversation_memory(chat):
+    """{"luot": [{"luc", "y_dinh", "chu_de", "cong_cu": [{"ten", "tham_so"}]}]}: nhãn các lượt gần đây của một chat (không có chữ tự do)."""
+    return f"chitieu:nho:{chat or 0}"
+
+
 def card(card_id):
     """Thẻ chờ xác nhận: việc cần làm khi bấm ✅."""
     return f"chitieu:the:{card_id}"
