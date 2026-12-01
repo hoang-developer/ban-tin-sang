@@ -3,6 +3,14 @@
 Trạng thái: **thiết kế của PR 3.0** (29/11/2026), làm trước khi viết code PR 3.1 → 3.8 của `docs/ke-hoach-tro-ly.md`. Mọi
 mục "PR 3.x" dưới đây là việc code sẽ làm theo bản này; sai khác thì sửa file này trước.
 
+## 0. Tiến độ
+
+- **PR 3.1 xong** (`tro_chuyen`): AI hiểu một câu xã giao/khái niệm thành việc `tro_chuyen` (cùng lượt `ask_ai` hiện có, chưa qua planner), câu AI viết đi qua
+  `domain/troly/guardrails.py` (mã chứng khoán, cụm hứa hẹn, độ dài, chân tin) trước khi gửi.
+- **PR 3.2 xong** (trí nhớ): `domain/troly/memory.py`, `repositories/troly/memory.py`; `understand` ghi nhãn mỗi lượt, lệnh `/…` xóa trí nhớ. Planner (PR 3.4) sẽ là
+  nơi đọc (`memory.summary`).
+- **PR 3.3 xong** (công cụ): `services/troly/tools.py` (9 công cụ, `catalog`, `run`, `run_plan`) và `presentation/troly/tools_view.py`; chưa nối vào luồng tin.
+
 ## 1. Phạm vi
 
 Người dùng nhắn một câu **không phải khoản chi/thu thường** và không phải lệnh. Bot cần: trò chuyện xã giao, giải thích khái
@@ -57,12 +65,12 @@ liệu cá nhân** ở lượt này.
 
 ### 3.2 Chạy công cụ (code, không AI)
 
-Code chạy từng công cụ trong `cong_cu`, mỗi công cụ trả `{"so_lieu": {...}, "nhan": {...}, "mau": "câu mẫu"}` (mục 4). Lỗi một
+Code chạy từng công cụ trong `cong_cu` (`services/troly/tools.run_plan`), mỗi công cụ trả `{"so_lieu": {...}, "nhan": {mã: tên}}`; câu mẫu dựng bằng `tools_view.template` (mục 4). Lỗi một
 công cụ thì bỏ công cụ đó, ghi `[lỗi]` ra stderr; hết công cụ thì xuống bậc dự phòng.
 
 ### 3.3 Lượt 2: soạn câu trả lời (`ai.chat`, `max_tokens` 500) hoặc dùng mẫu chữ
 
-- Tin có số liệu: code **ghép mẫu chữ** từ `mau` của các công cụ (luôn có, đúng số). AI chỉ được gọi để viết lại mượt hơn khi còn
+- Tin có số liệu: code **ghép mẫu chữ** từ kết quả các công cụ (`template_all`, luôn có, đúng số). AI chỉ được gọi để viết lại mượt hơn khi còn
   hạn mức (bậc 0 ở mục 7); câu AI viết phải qua kiểm số (PR 3.5), không qua thì dùng mẫu.
 - `tro_chuyen` (không có công cụ): lượt 2 chính là lượt 1 nếu AI đã kèm câu trả lời; để tiết kiệm lượt, lượt 1 của `tro_chuyen`
   được phép có trường `"cau"` (≤ 600 ký tự) thay cho lượt 2. Câu này phải qua rào chắn (mục 6).
@@ -76,7 +84,8 @@ làm lời khuyên, không hứa lợi nhuận, không tự gọi công cụ ngo
 
 ## 4. Bảng công cụ (`services/troly/tools.py`, PR 3.3)
 
-Mỗi công cụ chỉ **đọc**, tái dùng service sẵn có, trả dữ liệu có cấu trúc (số nguyên đồng, ngày ISO), kèm `mau` do code dựng.
+Mỗi công cụ chỉ **đọc**, tái dùng service sẵn có, trả dữ liệu có cấu trúc (số nguyên đồng, ngày ISO). Câu mẫu chữ do lớp presentation dựng từ
+kết quả (`presentation/troly/tools_view.py: template`), không nằm trong công cụ (services không dựng chữ).
 
 | Công cụ | Tham số | Dữ liệu trả (rút gọn) | Dùng lại |
 |---|---|---|---|
