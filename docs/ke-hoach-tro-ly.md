@@ -2,6 +2,8 @@
 
 Trạng thái: **bản nháp chờ duyệt** (25/11/2026). Mỗi mục "PR" là một pull request nhỏ, làm theo quy trình ở cuối file.
 
+**Cập nhật 29/11/2026:** giai đoạn 0, 1, 2 đã xong và deploy (PR #89 → #101); PR 3.0 viết thiết kế ở `docs/thiet-ke-planner.md`.
+
 **Cập nhật 25/11/2026: thêm giai đoạn 0 (sửa nghiệp vụ) đứng trước giai đoạn 3.** Hội đồng 4 Business Analyst tìm ra các
 lỗi số liệu (thẻ tín dụng tính hai lần, "mỗi ngày được tiêu" sai, quỹ chờ tự sinh tiền…); chi tiết ở
 `docs/ke-hoach-nghiep-vu.md` (PR 0.1 → 0.11). Thứ tự chung: PR 0.1, 0.2 → giai đoạn 1 → PR 0.3 → 0.5 → 🔁 Opus: PR 0.6, 0.7, 2.1 →
