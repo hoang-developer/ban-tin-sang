@@ -43,7 +43,7 @@ flowchart TD
 
     PL[🤖 Planner lượt 1<br/>JSON kế hoạch: y_dinh, công cụ] --> PY{y_dinh}
     PY -- hoi_so --> PT[Code chạy công cụ chỉ đọc<br/>services/troly/tools, tối đa 3]
-    PT --> PC[🤖 Lượt 2 soạn câu từ số liệu đã che tên<br/>rào chắn, hoặc câu mẫu do code dựng]
+    PT --> PC[🤖 Lượt 2 soạn câu từ số liệu đã che tên<br/>rào chắn + kiểm số khớp số liệu,<br/>không khớp thì câu mẫu do code dựng]
     PY -- tro_chuyen --> PG[Rào chắn: không mã chứng khoán,<br/>không hứa hẹn, chân tin]
     PY -- hoi_lai --> PA[Hỏi lại + nút Tiền, Nợ, Chi tiêu]
     PY -- ngoai_pham_vi --> NA

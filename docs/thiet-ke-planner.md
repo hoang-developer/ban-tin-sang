@@ -10,9 +10,10 @@ mục "PR 3.x" dưới đây là việc code sẽ làm theo bản này; sai khá
 - **PR 3.2 xong** (trí nhớ): `domain/troly/memory.py`, `repositories/troly/memory.py`; `understand` ghi nhãn mỗi lượt, lệnh `/…` xóa trí nhớ. Planner (PR 3.4) sẽ là
   nơi đọc (`memory.summary`).
 - **PR 3.4 xong** (planner): `domain/troly/planner.py` (luật, lược đồ, lời dặn), `services/troly/planner.py` (lượt 1, che tên, lượt 2), `interface/troly/assistant.py: plan_reply`
-  nối vào `respond` sau `hoi` bằng luật. Khác thiết kế: lượt 2 đã có ngay (chưa qua kiểm số, như `tra_loi` trước đây; PR 3.5 thêm kiểm số); `finance_facts` bị bỏ
+  nối vào `respond` sau `hoi` bằng luật. Khác thiết kế: lượt 2 đã có ngay (kiểm số thêm ở PR 3.5); `finance_facts` bị bỏ
   khỏi đường `ask_ai` (số liệu cá nhân chỉ đi qua planner, đã che tên; tham số `facts` của `prompt` còn lại cho bộ đo `danhgia`, dọn ở giai đoạn 4). Câu có số bằng
   chữ ghép ("ba lăm nghìn") không đọc bằng luật mà để AI hiểu.
+- **PR 3.5 xong** (kiểm số): `domain/troly/verify.py` (`check`: số tiền, % và số ngày/khoản/tháng trong câu AI phải khớp một giá trị của `so_lieu`, sai số ≤ 1% hoặc ≤ 1.000đ, % lệch ≤ 1 điểm), gọi trong `planned_answer`; câu lệch thì in `[cảnh báo]` và dùng mẫu. Câu `tro_chuyen` không có số liệu nên không kiểm số (đã có rào chắn).
 - **PR 3.3 xong** (công cụ): `services/troly/tools.py` (9 công cụ, `catalog`, `run`, `run_plan`) và `presentation/troly/tools_view.py`; chưa nối vào luồng tin.
 
 ## 1. Phạm vi
