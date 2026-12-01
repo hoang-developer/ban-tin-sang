@@ -13,6 +13,20 @@ mục "PR 3.x" dưới đây là việc code sẽ làm theo bản này; sai khá
   nối vào `respond` sau `hoi` bằng luật. Khác thiết kế: lượt 2 đã có ngay (kiểm số thêm ở PR 3.5); `finance_facts` bị bỏ
   khỏi đường `ask_ai` (số liệu cá nhân chỉ đi qua planner, đã che tên; tham số `facts` của `prompt` còn lại cho bộ đo `danhgia`, dọn ở giai đoạn 4). Câu có số bằng
   chữ ghép ("ba lăm nghìn") không đọc bằng luật mà để AI hiểu.
+- **PR 3.8 xong** (rà soát cuối, đọc lại toàn bộ thay đổi giai đoạn 3 theo ba câu hỏi của kế hoạch). Chỗ hở đã vá:
+  1. Câu hỏi lại (`hoi_lai`) do AI viết chưa qua rào chắn: nay qua `guardrails.ask_back` (mã chứng khoán, cụm hứa hẹn, không có số), không qua thì dùng câu hỏi mẫu.
+  2. Câu trò chuyện (`tro_chuyen`) không có số liệu nào đứng sau nên số tiền trong đó dễ là số bịa về người dùng ("hôm nay bạn đã tiêu 250k"):
+     `guardrails.unsupported_numbers` chặn mọi số tiền, phần trăm trong câu xã giao; câu giải thích khái niệm chỉ được có số tiền trong câu ví dụ
+     ("ví dụ", "giả sử", "nếu"…).
+  3. Trí nhớ ghi cả công cụ AI bịa (tên lạ, tham số lạ) rồi đưa lại vào lời dặn lượt 1: nay chỉ ghi công cụ đã chạy, tham số đã qua danh sách trắng.
+  4. Mã nội bộ lấy từ AI: AI chọn `doi_chieu`/`doi_chieu_sl` cho câu mới làm bot lỗi `KeyError('muc')`, và AI có thể tự đặt `muc` (ngăn tài sản),
+     `lenh` (lệnh hoán đổi) khi trả lời câu đang hỏi dở. Nay `clean` bỏ hai trường này (chỉ nút đặt), việc đối chiếu chỉ nhận khi đang làm dở.
+  5. `/dautu ccq` (và việc `sua_ccq` của AI) lỗi `KeyError('ma')` khi chưa bật đầu tư quỹ mở: nay trả "Chưa có lệnh nào đã khớp để sửa".
+  6. Đường ghi không qua `risk.py`: "sửa thành 350tr" sửa ngay khoản vừa ghi dù số ≥ `DOUBLE_LIMIT`. Nay hỏi lại bằng thẻ (`_sua`, nút ✅ hay gõ "ok").
+  Đã xét và giữ nguyên: `sua_ccq`, `doi_chieu` ghi ngay không qua thẻ (luồng do nút mở, giữ từ trước PR 1.x, sửa lại được); trí nhớ còn tham số
+  `nhom` (≤ 30 ký tự, chính người dùng đã gõ ở câu trước); đường ghi sổ (`ask_ai`) vẫn gửi tên tài khoản, khoản nợ để khớp tên (quyết định B);
+  nhận xét chi tiêu (`/nhanxet`) và khám sức khỏe tài chính gửi AI đúng các dòng số liệu người dùng thấy, có thể có tên món, tên nhóm tự đặt,
+  tên tài sản (có từ trước giai đoạn 3, ngoài phạm vi planner; ghi lại để giai đoạn 4 xem có cần che tên như lượt 2 không).
 - **PR 3.7 xong** (ghép với thẻ, hoàn tác): không thêm code đường ghi, chỉ khóa bằng test `tests/test_planner_chi_doc.py`: các tệp của planner không gọi hàm ghi kho (quét chữ), chạy cả 9 công cụ không đổi kho, mọi loại kế hoạch (kể cả kế hoạch xấu: công cụ lạ, tham số xóa/trả, câu xã giao khoe đã xóa) chỉ để lại trí nhớ nhãn và bộ đếm lượt AI, `ghi_viec` đi tiếp đường cũ tới thẻ ✅ chưa đổi sổ, câu trả lời của planner không có nút ✅/xóa/sửa, khoản chi thường vẫn có nút ❌ Xóa và không qua planner.
 - **PR 3.6 xong** (hạn mức): `domain/troly/budget.py` (bậc 0-3, việc nào còn gọi AI ở bậc nào, câu báo), `repositories/troly/usage.py` (khóa `chitieu:ai:luot:<ngày>`, `chitieu:ai:het:<ngày>`; ngày hạn mức lùi 15 giờ so với giờ Việt Nam), `services/troly/budget.py` (móc `ai.gate`/`ai.on_result`, cài ở `interface/common.py` và `interface/nhandinh/analysis.py`). `ai.chat(..., use=)` khai việc: `hieu` (mặc định), `anh`, `xep_nhom`, `loc`, `ke_hoach`, `soan`, `nhan_xet`, `nhan_dinh`; bị từ chối thì ném `RuntimeError` nên mọi đường dự phòng cũ chạy tiếp, và `cannot_answer`, `unsure`, xã giao, câu mẫu lượt 2 nói rõ lý do. Khóa `ai_usage` cũ vẫn chỉ của trang thử `?hieu=`. Chưa làm công tắc `/ai tat` (chưa cần).
 - **PR 3.5 xong** (kiểm số): `domain/troly/verify.py` (`check`: số tiền, % và số ngày/khoản/tháng trong câu AI phải khớp một giá trị của `so_lieu`, sai số ≤ 1% hoặc ≤ 1.000đ, % lệch ≤ 1 điểm), gọi trong `planned_answer`; câu lệch thì in `[cảnh báo]` và dùng mẫu. Câu `tro_chuyen` không có số liệu nên không kiểm số (đã có rào chắn).
