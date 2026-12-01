@@ -59,7 +59,7 @@ def read_receipt(data, mime):
     """Nhờ AI đọc ảnh: {"loai", "giao_dich": [{tien, chieu, ngay, noi_dung, noi_ban, diem, nhom, kieu}], "model"}."""
     # Lúc Gemini đông có khi mất 10–20 giây/ảnh: chờ mỗi model tới 30 giây, tổng không quá 48 giây
     text, model = ai.chat("Bạn đọc hóa đơn và màn hình giao dịch ngân hàng của người Việt, trả lời bằng JSON.",
-                          prompt(repo.owners()), max_tokens=4000, image=(data, mime), timeout=30, budget=48)
+                          prompt(repo.owners()), max_tokens=4000, image=(data, mime), timeout=30, budget=48, use="anh")
     raw = ai.first_json(text)
     if not isinstance(raw, dict):
         raise RuntimeError(f"AI trả lời không đúng dạng: {text[:100]!r}")

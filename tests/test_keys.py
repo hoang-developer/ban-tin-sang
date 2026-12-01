@@ -42,6 +42,7 @@ GOLDEN = {  # chép từ main trước khi refactor
     keys.card(9): "chitieu:the:9",
     keys.conversation_memory(42): "chitieu:nho:42", keys.conversation_memory(None): "chitieu:nho:0",
     keys.ai_usage("2026-11-15"): "chitieu:hieu:thu:2026-11-15",
+    keys.ai_calls("2026-11-15"): "chitieu:ai:luot:2026-11-15", keys.ai_limit_hits("2026-11-15"): "chitieu:ai:het:2026-11-15",
     keys.benchmark_usage("2026-11-15"): "chitieu:danhgia:2026-11-15",
     keys.image_seen("abc"): "chitieu:anh:abc", keys.image_pending("abc"): "chitieu:anhcho:abc",
     keys.done_transaction("2026-11-15", 35000, "chi"): "chitieu:gd:2026-11-15|35000|chi",

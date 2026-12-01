@@ -77,7 +77,7 @@ def ai_lines(data, auto=False):
         return []
     text = ai_input(data, sectors_only=auto)
     try:
-        answer, _ = ai.chat(SYSTEM_AUTO if auto else SYSTEM, text, max_tokens=3000)
+        answer, _ = ai.chat(SYSTEM_AUTO if auto else SYSTEM, text, max_tokens=3000, use="nhan_dinh" if auto else "hieu")
     except Exception as e:
         print(f"[lỗi] AI nhận định: {e!r}", file=sys.stderr)
         return []

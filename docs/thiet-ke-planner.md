@@ -13,6 +13,7 @@ mục "PR 3.x" dưới đây là việc code sẽ làm theo bản này; sai khá
   nối vào `respond` sau `hoi` bằng luật. Khác thiết kế: lượt 2 đã có ngay (kiểm số thêm ở PR 3.5); `finance_facts` bị bỏ
   khỏi đường `ask_ai` (số liệu cá nhân chỉ đi qua planner, đã che tên; tham số `facts` của `prompt` còn lại cho bộ đo `danhgia`, dọn ở giai đoạn 4). Câu có số bằng
   chữ ghép ("ba lăm nghìn") không đọc bằng luật mà để AI hiểu.
+- **PR 3.6 xong** (hạn mức): `domain/troly/budget.py` (bậc 0-3, việc nào còn gọi AI ở bậc nào, câu báo), `repositories/troly/usage.py` (khóa `chitieu:ai:luot:<ngày>`, `chitieu:ai:het:<ngày>`; ngày hạn mức lùi 15 giờ so với giờ Việt Nam), `services/troly/budget.py` (móc `ai.gate`/`ai.on_result`, cài ở `interface/common.py` và `interface/nhandinh/analysis.py`). `ai.chat(..., use=)` khai việc: `hieu` (mặc định), `anh`, `xep_nhom`, `loc`, `ke_hoach`, `soan`, `nhan_xet`, `nhan_dinh`; bị từ chối thì ném `RuntimeError` nên mọi đường dự phòng cũ chạy tiếp, và `cannot_answer`, `unsure`, xã giao, câu mẫu lượt 2 nói rõ lý do. Khóa `ai_usage` cũ vẫn chỉ của trang thử `?hieu=`. Chưa làm công tắc `/ai tat` (chưa cần).
 - **PR 3.5 xong** (kiểm số): `domain/troly/verify.py` (`check`: số tiền, % và số ngày/khoản/tháng trong câu AI phải khớp một giá trị của `so_lieu`, sai số ≤ 1% hoặc ≤ 1.000đ, % lệch ≤ 1 điểm), gọi trong `planned_answer`; câu lệch thì in `[cảnh báo]` và dùng mẫu. Câu `tro_chuyen` không có số liệu nên không kiểm số (đã có rào chắn).
 - **PR 3.3 xong** (công cụ): `services/troly/tools.py` (9 công cụ, `catalog`, `run`, `run_plan`) và `presentation/troly/tools_view.py`; chưa nối vào luồng tin.
 
@@ -160,8 +161,7 @@ Rào chắn nội dung câu trả lời (`tro_chuyen` và soạn lượt 2), ki�
 ## 7. Hạn mức và bậc dự phòng (PR 3.6)
 
 Một bộ đếm lượt AI mỗi ngày ở **một nơi** (`repositories/troly/usage.py`, khóa `keys.ai_usage` đã có), mọi lời gọi `ai.chat` đi qua. Hiện tại
-docstring `infrastructure/ai.py` ghi 50 lượt/ngày còn `CLAUDE.md` ghi 80: PR 3.6 đo (đếm lỗi 429 thật trong một tuần) rồi chọn **một**
-hằng số, sửa cả hai chỗ. Trong lúc chưa đo, thiết kế giả định **50** (số nhỏ hơn, an toàn).
+docstring `infrastructure/ai.py` ghi 50 lượt/ngày còn `CLAUDE.md` từng ghi 80. **Đã chọn 50** (số nhỏ hơn, an toàn; `AI_DAILY_LIMIT` đổi được không cần sửa code), `CLAUDE.md` đã sửa theo. Bộ đếm ghi cả số lần nhà cung cấp báo hết lượt (429) mỗi ngày; xem ở `/nhom` (dòng ✨ AI). Sau một tuần dùng thật, nếu 429 chỉ xuất hiện khi dùng gần hết 50 thì giữ, nếu xuất hiện sớm hơn thì hạ số.
 
 Ưu tiên khi hạn mức hao dần (phần trăm trên hằng số đã chọn):
 

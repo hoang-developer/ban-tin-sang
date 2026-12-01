@@ -110,10 +110,38 @@ def time_left():
     return None if _deadline is None else _deadline - time.monotonic() - REPLY_RESERVE
 
 
-def chat(system, user, max_tokens=2000, image=None, timeout=AI_TIMEOUT, budget=45):
+DEFAULT_DAILY_LIMIT = 50  # lượt/ngày dùng để hạ bậc (docs/thiet-ke-planner.md mục 7); đổi bằng biến AI_DAILY_LIMIT
+
+
+def daily_limit():
+    """Hạn mức lượt AI mỗi ngày (số lượt dùng chung mọi chức năng) để quyết bậc hạ cấp; đặt biến AI_DAILY_LIMIT để đổi."""
+    try:
+        return max(1, int(os.environ.get("AI_DAILY_LIMIT", "").strip() or DEFAULT_DAILY_LIMIT))
+    except ValueError:
+        return DEFAULT_DAILY_LIMIT
+
+
+# Móc do lớp trên cài (services/troly/budget.install): gate(use) ném RuntimeError khi hạn mức không còn cho việc `use`;
+# on_result("ok" | "429") báo mỗi lượt gọi thành công hay bị báo hết lượt. Không cài thì không đếm, không chặn.
+gate = None
+on_result = None
+
+
+def notify(result):
+    if on_result:
+        try:
+            on_result(result)
+        except Exception as e:  # đếm hỏng không được làm hỏng lượt gọi AI
+            print(f"[lỗi] đếm lượt AI: {e!r}", file=sys.stderr)
+
+
+def chat(system, user, max_tokens=2000, image=None, timeout=AI_TIMEOUT, budget=45, use="hieu"):
     """Hỏi AI một lượt: (câu trả lời đã bỏ phần "suy nghĩ", model đã trả lời). Thử lần lượt từng nhà cung cấp,
     từng model; tất cả đều lỗi (mạng, bận, hết lượt...) thì báo lỗi. image=(bytes, kiểu ảnh) để gửi kèm ảnh.
-    timeout: chờ mỗi model tối đa bao lâu; budget: tổng thời gian cho mọi lần thử (Vercel cắt hàm ở 60 giây)."""
+    timeout: chờ mỗi model tối đa bao lâu; budget: tổng thời gian cho mọi lần thử (Vercel cắt hàm ở 60 giây).
+    use: việc cần AI (domain/troly/budget.py), hạn mức còn ít thì việc kém ưu tiên bị từ chối (RuntimeError) để dành lượt cho ghi sổ."""
+    if gate:
+        gate(use)
     started = datetime.now()
     if image:
         data, mime = image
@@ -139,9 +167,12 @@ def chat(system, user, max_tokens=2000, image=None, timeout=AI_TIMEOUT, budget=4
             try:
                 res = post(payload, url, key_, min(timeout, left))
                 text = res["choices"][0]["message"].get("content") or ""
+                notify("ok")
                 return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip(), res.get("model", model)
             except Exception as e:
                 print(f"[lỗi] AI {provider} {model}: {e!r}", file=sys.stderr)
+                if "AI báo lỗi 429" in str(e):
+                    notify("429")
                 errors.append(f"{provider} {model}: {e}")
     raise RuntimeError("; ".join(errors) or "chưa bật AI (thiếu GEMINI_API_KEY hoặc AI_API_KEY)")
 

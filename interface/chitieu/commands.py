@@ -27,6 +27,7 @@ from repositories.chitieu import budget as budget_repo
 from repositories.chitieu import groups as groups_repo
 from repositories.chitieu import ledger as ledger_repo
 from services.chitieu import ai_sort, ledger
+from services.troly import budget as budget_service
 from services.chitieu.groups import (MAX_GROUPS, MAX_WORDS, NHOM_USAGE, add_words, after_change,  # noqa: F401
                                      forget_learned, nhom_them)
 
@@ -224,8 +225,9 @@ def nhom_cmd(args):
     accuracy = f"; đã đoán {guessed} khoản, bạn sửa {fixed}" + (
         f" (đúng {100 - fixed / guessed * 100:.0f}%)" if guessed else "") if guessed or fixed else ""
     quota = ai_sort.quota_text() if ai_key() else ""
+    used = budget_service.status_text() if ai_key() else ""
     lines.append(f"✨ AI xếp nhóm cho khoản lạ: {'bật' if ai_key() else 'tắt'}{accuracy}"
-                 + (f"\n✨ AI {html.escape(quota)}" if quota else ""))
+                 + (f"\n✨ AI {html.escape(quota)}" if quota else "") + (f"\n✨ AI {html.escape(used)}" if used else ""))
     return "\n".join(lines + ["", NHOM_USAGE])
 
 def chuaxep(args):

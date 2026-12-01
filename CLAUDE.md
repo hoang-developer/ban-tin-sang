@@ -55,7 +55,7 @@ Mỗi chức năng thường có: `domain/<cn>/` (luật), `services/<cn>/` (d�
 ## Quy ước làm việc
 
 - **Hành vi là hợp đồng**: tin nhắn, nút, cấu trúc Redis (khóa và JSON) không đổi khi tái cấu trúc. Khóa Redis chỉ khai báo ở `repositories/keys.py`; test `tests/test_keys.py` giữ chuỗi khóa nguyên vẹn.
-- **Luật nhận tiền/ngày/nhóm là code, AI chỉ hiểu câu**: số liệu luôn do code tính; AI lỗi hay bận thì bot hỏi lại bằng nút, không tự đoán. Chỉ dùng Gemini gói miễn phí; không tự chạy bộ đo 113 câu của trợ lý khi không động tới định tuyến (hạn mức 80 lượt/ngày).
+- **Luật nhận tiền/ngày/nhóm là code, AI chỉ hiểu câu**: số liệu luôn do code tính; AI lỗi hay bận thì bot hỏi lại bằng nút, không tự đoán. Chỉ dùng Gemini gói miễn phí; không tự chạy bộ đo 113 câu của trợ lý khi không động tới định tuyến (hạn mức hạ bậc tính trên 50 lượt/ngày, `AI_DAILY_LIMIT` đổi được; bộ đếm ở `repositories/troly/usage.py`, mọi lời gọi `ai.chat` phải khai `use=` việc của mình).
 - **Gọi giờ qua `infrastructure/clock.now_vn()`** (hoặc `interface.chitieu.context.today()`), không gọi `datetime.now` trong luồng chính, để test đổi đồng hồ được.
 - **Gọi mạng qua `infrastructure/*`**; trong code gọi theo kiểu `module.hàm(...)` (không `from module import hàm`) ở chỗ test cần thay thế, vì test thay bằng cách gán thuộc tính mô-đun.
 - Văn bản cho người dùng viết tiếng Việt có dấu; commit và PR cũng tiếng Việt. Không đưa tên model AI vào commit/PR. Không commit file sao kê ngân hàng hay dữ liệu cá nhân.

@@ -598,6 +598,7 @@ Bật bằng biến môi trường trên Vercel (rồi Redeploy), có một tron
 - `GEMINI_MODEL` (không bắt buộc): đổi model Gemini, nhiều model cách nhau dấu phẩy, thử lần lượt
 - `AI_API_KEY`: khóa OpenRouter (openrouter.ai → Keys), làm dự phòng
 - `AI_MODEL`, `AI_API_URL` (không bắt buộc): đổi model OpenRouter, hoặc dùng nhà cung cấp khác có API
+- `AI_DAILY_LIMIT` (không bắt buộc, mặc định 50): số lượt AI mỗi ngày làm mốc hạ bậc. Bot đếm mọi lượt gọi AI thành công; dùng tới 60% thì tắt trò chuyện xã giao, nhận xét và lời soạn cho số liệu (vẫn trả số liệu bằng câu mẫu), 80% thì chỉ còn hiểu câu ghi sổ và đọc ảnh, 95% thì không gọi AI nữa. Mỗi lần hạ bậc bot nói rõ ở câu trả lời. Xem số lượt đã dùng và số lần nhà cung cấp báo hết lượt ở lệnh `/nhom`
   dạng OpenAI (`/v1/chat/completions`). Model miễn phí thay đổi theo thời gian; model mặc định bị gỡ thì
   đặt biến sang model khác
 

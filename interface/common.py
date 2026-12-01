@@ -6,6 +6,9 @@ from domain.troly.spec import CARD_SECONDS
 from infrastructure import clock, kho
 from presentation.chitieu.view import NEED_STORE
 from repositories import keys
+from services.troly import budget as budget_service
+
+budget_service.install()  # mọi lượt gọi AI của các luồng giao diện được đếm và hạ bậc theo hạn mức (docs/thiet-ke-planner.md mục 7)
 
 TOAST_MAX = 190  # Telegram chỉ cho thông báo nhỏ khi bấm nút dài tối đa chừng này ký tự
 
