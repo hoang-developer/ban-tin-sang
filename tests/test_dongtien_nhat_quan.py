@@ -11,7 +11,8 @@ from domain.chitieu import flow
 from domain.chitieu.kinds import INCOME
 from interface.kehoach import plan as kehoach
 from interface.thongbao import digest
-from interface.troly import assistant
+from interface.troly import assistant  # noqa: F401
+from services.troly import tools
 
 DAY = date(2026, 11, 10)
 
@@ -56,7 +57,7 @@ class MoiManHinhCungMotSo(unittest.TestCase):
         self.assertIn("Đã chi 10,05tr", h.say("/dubao tatca")[0])
         self.assertEqual(kehoach.numbers(DAY)["spent"], 10_050_000)
         self.assertIn("Hôm nay chi 10,05tr", digest.today_line(DAY))
-        self.assertIn("đã chi 10,05tr", assistant.finance_facts(DAY))
+        self.assertEqual(tools.run("chi_theo_ky", {"ky": "thang"}, DAY)["so_lieu"]["chi"], 10_050_000)  # công cụ của planner cùng một số
         self.assertIn("10.050.000đ", h.say("/hoi tháng này chi bao nhiêu")[0])
         self.assertNotIn("Để dành thật 10tr", h.say("/tietkiem")[0])  # trả thẻ không phải để dành
 

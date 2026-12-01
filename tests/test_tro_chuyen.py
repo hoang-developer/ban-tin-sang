@@ -49,23 +49,23 @@ class TrenBot(unittest.TestCase):
         h.at(2026, 11, 20, 10)
 
     def say(self, text, reply):
-        h.AI.replies[text] = reply
+        h.plan(text, {"y_dinh": "tro_chuyen", "kieu": reply["kieu"], "cau": reply["cau"]})
         return h.say(text)
 
     def test_xa_giao(self):
-        text, buttons = self.say("chào bot", {"viec": "tro_chuyen", "kieu": "xa_giao", "cau": "Chào bạn! Mình ghi chi tiêu giúp bạn."})
+        text, buttons = self.say("chào bot", {"kieu": "xa_giao", "cau": "Chào bạn! Mình ghi chi tiêu giúp bạn."})
         self.assertEqual(text, "💬 Chào bạn! Mình ghi chi tiêu giúp bạn.")
         self.assertEqual(h.month_entries(), [])  # trò chuyện không ghi gì vào sổ
 
     def test_giai_thich_khai_niem_co_chan_tin(self):
-        text, _ = self.say("lãi suất kép là gì", {"viec": "tro_chuyen", "kieu": "khai_niem",
+        text, _ = self.say("lãi suất kép là gì", {"kieu": "khai_niem",
                                                   "cau": "Lãi kép là lãi tính trên cả gốc lẫn lãi cộng dồn."})
         self.assertIn("Lãi kép là lãi tính trên cả gốc", text)
         self.assertIn("Thông tin tổng hợp, không phải khuyến nghị đầu tư", text)
         self.assertEqual(h.month_entries(), [])
 
     def test_loi_khuyen_bi_giu_lai(self):
-        text, _ = self.say("nên mua gì", {"viec": "tro_chuyen", "kieu": "khai_niem", "cau": "Bạn nên mua FPT ngay."})
+        text, _ = self.say("nên mua gì", {"kieu": "khai_niem", "cau": "Bạn nên mua FPT ngay."})
         self.assertNotIn("FPT", text)
         self.assertIn("không khuyên mua bán", text)
 
@@ -73,13 +73,19 @@ class TrenBot(unittest.TestCase):
         data = assets_repo.load()
         declare.add_holding(data, "cp", ["FPT", "1000", "95"])
         assets_repo.save(data)
-        text, _ = self.say("FPT là gì", {"viec": "tro_chuyen", "kieu": "khai_niem", "cau": "FPT là mã cổ phiếu bạn đang giữ."})
+        text, _ = self.say("FPT là gì", {"kieu": "khai_niem", "cau": "FPT là mã cổ phiếu bạn đang giữ."})
         self.assertIn("FPT là mã cổ phiếu bạn đang giữ", text)
 
     def test_html_trong_cau_ai_duoc_escape(self):
-        text, _ = self.say("chào", {"viec": "tro_chuyen", "kieu": "xa_giao", "cau": "Chào <b>bạn</b> & bạn bè"})
+        text, _ = self.say("chào", {"kieu": "xa_giao", "cau": "Chào <b>bạn</b> & bạn bè"})
         self.assertIn("&lt;b&gt;", text)
         self.assertIn("&amp;", text)
+
+    def test_planner_noi_ghi_viec_thi_ask_ai_van_hieu_tro_chuyen(self):
+        h.plan("chào bạn nhé", {"y_dinh": "ghi_viec"})
+        h.job("chào bạn nhé", {"viec": "tro_chuyen", "kieu": "xa_giao", "cau": "Chào bạn!"})
+        text, _ = h.say("chào bạn nhé")
+        self.assertEqual(text, "💬 Chào bạn!")
 
     def test_clean_bo_cau_rong_va_kieu_la(self):
         self.assertEqual(assistant.clean({"viec": "tro_chuyen", "cau": ""}), {"viec": "khac"})

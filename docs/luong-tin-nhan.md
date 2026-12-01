@@ -34,11 +34,21 @@ flowchart TD
         R7 -- có --> NS[Đánh dấu không tiêu]
         R7 -- không --> R8{Câu hỏi?}
         R8 -- hỏi về chi tiêu đã ghi<br/>(about_spending: chi, tiêu, tốn,<br/>tên nhóm, món đã học) --> Q[phantich.hoi]
-        R8 -- hỏi việc khác,<br/>hoặc có chữ báo hiệu<br/>quỹ, nợ, vàng, chuyển… --> L2
+        R8 -- câu hỏi khác, xã giao,<br/>khái niệm (không có số tiền,<br/>không có chữ báo hiệu việc) --> PL
+        R8 -- có chữ báo hiệu<br/>quỹ, nợ, vàng, chuyển… --> L2
         R8 -- khoản chi thường --> GD{domain/chitieu/guard:<br/>dự định, câu hỏi giả định,<br/>tin bot bị dán lại?}
         GD -- có --> GA[Hỏi lại bằng thẻ 💸/❌,<br/>tin bot dán lại thì không ghi]
         GD -- không --> REC
     end
+
+    PL[🤖 Planner lượt 1<br/>JSON kế hoạch: y_dinh, công cụ] --> PY{y_dinh}
+    PY -- hoi_so --> PT[Code chạy công cụ chỉ đọc<br/>services/troly/tools, tối đa 3]
+    PT --> PC[🤖 Lượt 2 soạn câu từ số liệu đã che tên<br/>rào chắn, hoặc câu mẫu do code dựng]
+    PY -- tro_chuyen --> PG[Rào chắn: không mã chứng khoán,<br/>không hứa hẹn, chân tin]
+    PY -- hoi_lai --> PA[Hỏi lại + nút Tiền, Nợ, Chi tiêu]
+    PY -- ngoai_pham_vi --> NA
+    PY -- ghi_viec --> L2
+    PL -. lỗi, kế hoạch hỏng .-> NA
 
     Q --> L3[🤖 LLM đổi câu hỏi<br/>thành bộ lọc]
     L3 -. lỗi .-> QR[Luật đơn giản]

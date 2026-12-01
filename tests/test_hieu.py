@@ -137,13 +137,17 @@ class TraLoi(unittest.TestCase):
 
     def test_cau_hoi_tai_chinh_tra_loi_bang_so_lieu(self):
         sentence = "tôi còn nợ bao nhiêu"
-        text, buttons = ask(sentence, {"viec": "tra_loi", "cau": "Bạn không còn khoản nợ nào.", "man": "no"})
-        self.assertIn("💬 Bạn không còn khoản nợ nào.", text)
+        h.plan(sentence, {"y_dinh": "hoi_so", "cong_cu": [{"ten": "no"}], "chu_de": "no"})
+        h.compose(sentence, "Bạn không còn khoản nợ nào.")
+        text, buttons = h.say(sentence)
+        self.assertEqual(text, "💬 Bạn không còn khoản nợ nào.")
         self.assertIn("no:xem", buttons)
-        system = h.AI.calls[-1][0]
-        self.assertIn("SỐ LIỆU", system)  # câu hỏi: AI được xem số liệu bot tính sẵn
-        self.assertIn("Tài khoản: VCB (chính) 10tr", system)
-        self.assertIn("Nợ: không có", system)
+        plan_system, _ = h.AI.calls[-2]
+        self.assertNotIn("VCB", plan_system)  # lượt 1 không có số liệu hay tên của người dùng
+        self.assertIn("chi_theo_ky(", plan_system)
+        compose_system, compose_text = h.AI.calls[-1]
+        self.assertIn("SỐ LIỆU", compose_text)  # lượt 2: AI được xem số liệu tổng hợp đã che tên
+        self.assertIn("thieu", compose_text)  # chưa có khoản nợ: nói thiếu, không bịa
 
     def test_cau_khong_phai_hoi_thi_khong_gui_so_lieu(self):
         ask("nạp 1tr vào quỹ dự phòng", {"viec": "du_phong", "tien": 1000000, "chieu": "nap"})

@@ -70,19 +70,21 @@ class TrenBot(unittest.TestCase):
         return repo.load(h.CHAT, h.CLOCK["now"])
 
     def test_cau_tra_loi_ghi_nhan_khong_ghi_chu(self):
-        h.AI.replies["lãi suất kép là gì"] = {"viec": "tro_chuyen", "kieu": "khai_niem", "cau": "Lãi kép là lãi trên lãi."}
+        h.plan("lãi suất kép là gì", {"y_dinh": "tro_chuyen", "kieu": "khai_niem", "cau": "Lãi kép là lãi trên lãi."})
         h.say("lãi suất kép là gì")
         turns = self.memory()
         self.assertEqual([(t["y_dinh"], t["chu_de"]) for t in turns], [("tro_chuyen", "chung")])
         self.assertNotIn("lãi", str(store.get(keys.conversation_memory(h.CHAT))))  # không có chữ người dùng/AI
 
     def test_hoi_so_ghi_chu_de(self):
-        h.AI.replies["còn nợ bao nhiêu"] = {"viec": "tra_loi", "cau": "Bạn không còn nợ.", "man": "no"}
+        h.plan("còn nợ bao nhiêu", {"y_dinh": "hoi_so", "cong_cu": [{"ten": "no"}], "chu_de": "no"})
         h.say("còn nợ bao nhiêu")
-        self.assertEqual([(t["y_dinh"], t["chu_de"]) for t in self.memory()], [("hoi_so", "no")])
+        turns = self.memory()
+        self.assertEqual([(t["y_dinh"], t["chu_de"]) for t in turns], [("hoi_so", "no")])
+        self.assertEqual(turns[0]["cong_cu"], [{"ten": "no", "tham_so": {}}])
 
     def test_lenh_xoa_tri_nho(self):
-        h.AI.replies["chào bot"] = {"viec": "tro_chuyen", "kieu": "xa_giao", "cau": "Chào bạn!"}
+        h.plan("chào bot", {"y_dinh": "tro_chuyen", "kieu": "xa_giao", "cau": "Chào bạn!"})
         h.say("chào bot")
         self.assertEqual(len(self.memory()), 1)
         h.say("/menu")

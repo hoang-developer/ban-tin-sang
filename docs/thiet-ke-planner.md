@@ -9,6 +9,10 @@ mục "PR 3.x" dưới đây là việc code sẽ làm theo bản này; sai khá
   `domain/troly/guardrails.py` (mã chứng khoán, cụm hứa hẹn, độ dài, chân tin) trước khi gửi.
 - **PR 3.2 xong** (trí nhớ): `domain/troly/memory.py`, `repositories/troly/memory.py`; `understand` ghi nhãn mỗi lượt, lệnh `/…` xóa trí nhớ. Planner (PR 3.4) sẽ là
   nơi đọc (`memory.summary`).
+- **PR 3.4 xong** (planner): `domain/troly/planner.py` (luật, lược đồ, lời dặn), `services/troly/planner.py` (lượt 1, che tên, lượt 2), `interface/troly/assistant.py: plan_reply`
+  nối vào `respond` sau `hoi` bằng luật. Khác thiết kế: lượt 2 đã có ngay (chưa qua kiểm số, như `tra_loi` trước đây; PR 3.5 thêm kiểm số); `finance_facts` bị bỏ
+  khỏi đường `ask_ai` (số liệu cá nhân chỉ đi qua planner, đã che tên; tham số `facts` của `prompt` còn lại cho bộ đo `danhgia`, dọn ở giai đoạn 4). Câu có số bằng
+  chữ ghép ("ba lăm nghìn") không đọc bằng luật mà để AI hiểu.
 - **PR 3.3 xong** (công cụ): `services/troly/tools.py` (9 công cụ, `catalog`, `run`, `run_plan`) và `presentation/troly/tools_view.py`; chưa nối vào luồng tin.
 
 ## 1. Phạm vi

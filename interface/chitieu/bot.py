@@ -119,6 +119,9 @@ def respond(text, now, chat=None):
     if question and features.phantich().about_spending(text, now.date()) and not (
             ai_client.key() and helper.beyond_spending(text)):
         return features.phantich().hoi(text, now.date())  # câu hỏi về chi tiêu đã ghi
+    planned = helper.plan_reply(text, now, chat, question)  # câu hỏi, xã giao, khái niệm: planner (công cụ chỉ đọc), không ghi gì
+    if planned is not None:
+        return planned
     if question or helper.wants(text):  # không phải khoản chi thường: nhờ AI hiểu câu
         reply = helper.understand(text, now, chat, question)
         if reply is not None:

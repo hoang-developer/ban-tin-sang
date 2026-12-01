@@ -90,9 +90,9 @@ class TroLy(unittest.TestCase):
 
     def test_hoi_ve_no_mo_so_no_cau_hoi_chi_tieu_van_nhu_cu(self):
         sono.declare("bác Vân 20tr, trả 5tr/tháng, không lãi", h.CLOCK["now"].date())
-        h.AI.replies["tôi còn nợ bao nhiêu"] = {"viec": "xem", "man": "no"}
+        h.plan("tôi còn nợ bao nhiêu", {"y_dinh": "hoi_so", "cong_cu": [{"ten": "no"}], "chu_de": "no"})
         text, _ = h.say("tôi còn nợ bao nhiêu")
-        self.assertIn("Sổ nợ: còn 20tr", text)
+        self.assertIn("Nợ còn 20tr: bác Vân còn 20tr, trả 5tr/tháng", text)
         h.say("cà phê 35k")
         text, _ = h.say("tháng này cà phê hết bao nhiêu?")  # AI bận: bot tự hiểu câu hỏi chi tiêu như trước
         self.assertIn("35.000đ", text)

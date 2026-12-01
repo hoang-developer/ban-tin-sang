@@ -40,6 +40,8 @@ def money(match):
     return round(number), bool(unit or match[5])
 
 
+NUMBER_WORDS = frozenset({"một", "mốt", "hai", "ba", "bốn", "tư", "năm", "lăm", "sáu", "bảy", "bẩy", "tám", "chín", "mười", "mươi",
+                          "trăm", "chục"})
 WORD_NUMBERS = {"một": 1, "mốt": 1, "hai": 2, "ba": 3, "bốn": 4, "tư": 4, "năm": 5, "lăm": 5, "sáu": 6, "bảy": 7, "bẩy": 7,
                 "tám": 8, "chín": 9, "mười": 10}
 # Cách nói thường: "5 chục" = 50k, "2 trăm" = 200k, "1 lít" = 100k (tiếng lóng), "hai triệu", "nửa triệu", "2 triệu rưỡi"
@@ -109,6 +111,13 @@ def slang_value(m):
     return round(value)
 
 
+def beside_number_word(text, start, end):
+    """Từ liền trước start hoặc liền sau end là chữ số đếm ("ba lăm nghìn", "hai mươi lăm nghìn", "hai chục lăm nghìn"): số ghép nhiều chữ,
+    bộ đọc cách nói thường không đọc trọn nên không đoán (đọc "lăm nghìn" thành 5k là sai), để việc hiểu cho AI."""
+    before, after = text[:start].split(), text[end:].split()
+    return (bool(before) and before[-1].lower() in NUMBER_WORDS) or (bool(after) and after[0].lower() in NUMBER_WORDS)
+
+
 def candidates(text):
     """Mọi số tiền có thể trong câu: [(có ghi đơn vị, vị trí bắt đầu, số tiền, vị trí kết thúc)]. Số đọc theo cách nói thường
     ("2 chục", "hai triệu", "nửa triệu", "20 đô") thay chỗ số trơn bị đọc nhầm; "chục/trăm/lít" có thể là số lượng nên chỉ là
@@ -116,7 +125,7 @@ def candidates(text):
     slang = []
     for m in SLANG.finditer(text):
         value = slang_value(m)
-        if not value:
+        if not value or (m["num"] and beside_number_word(text, m.start(), m.end())):
             continue
         if m["unit"] and m["unit"].lower() in ("lít", "lit") and LIQUIDS.match(text, m.end()):
             continue  # "2 lít xăng": thể tích

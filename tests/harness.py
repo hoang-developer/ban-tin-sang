@@ -133,8 +133,13 @@ ts.SOURCES["cp"] = ts.SOURCES["etf"] = (lambda codes: {c: STOCKS[c] for c in cod
 ts.SOURCES["vang"] = (lambda codes=None: {"sjc": 138e6, "nhan": 136e6}, 0)
 
 
+PLAN_MARK, COMPOSE_MARK, JOB_MARK = "bộ lập kế hoạch", "soạn câu trả lời", "bộ điều phối"  # chữ trong lời dặn từng loại lượt AI
+
+
 class FakeAI:
-    """AI giả: replies[câu người dùng] = dict (trả thành JSON) hoặc chuỗi; không có thì báo lỗi như AI đang bận."""
+    """AI giả: replies[câu người dùng] = dict (trả thành JSON), chuỗi hay hàm (system, user) -> dict/chuỗi; không có thì báo lỗi như AI
+    đang bận. Khóa có thể là (dấu, câu): chỉ áp cho lượt có chữ `dấu` trong lời dặn (planner lượt 1, lượt 2, hiểu một việc: xem plan(),
+    compose(), job() bên dưới)."""
 
     def __init__(self):
         self.replies, self.calls, self.photo = {}, [], None
@@ -144,13 +149,32 @@ class FakeAI:
         self.calls.append((system, text))
         if image is not None and self.photo is not None:  # câu trả lời soạn sẵn cho lần đọc ảnh kế tiếp
             return json.dumps(self.photo, ensure_ascii=False), "ai-gia"
-        if text not in self.replies:
+        key = next((k for k in self.replies if isinstance(k, tuple) and k[0] in system and (
+            k[1] == text or (k[1].startswith("@") and text.startswith(f"Câu hỏi: {k[1][1:]}")))), None)
+        if key is None and text not in self.replies:
             raise RuntimeError("AI giả: đang bận")
-        reply = self.replies[text]
+        reply = self.replies[key if key is not None else text]
+        if callable(reply):
+            reply = reply(system, text)
         return (reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)), "ai-gia"
 
 
 AI = FakeAI()
+
+
+def plan(text, reply):
+    """AI giả trả `reply` (dict kế hoạch) cho lượt 1 của planner với câu `text`."""
+    AI.replies[(PLAN_MARK, text)] = reply
+
+
+def compose(text, reply):
+    """AI giả trả `reply` (chuỗi hay hàm) cho lượt 2 của planner với câu hỏi `text` (nội dung lượt 2 bắt đầu bằng «Câu hỏi: text»)."""
+    AI.replies[(COMPOSE_MARK, f"@{text}")] = reply
+
+
+def job(text, reply):
+    """AI giả trả `reply` (dict việc) cho lượt hiểu một việc (ask_ai) với câu `text`."""
+    AI.replies[(JOB_MARK, text)] = reply
 REAL_AI_CHAT = ai_client.chat  # bản thật, để test máy khách AI gọi lại được
 ai_client.chat = AI.chat  # service xếp nhóm gọi thẳng máy khách AI
 
