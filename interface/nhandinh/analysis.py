@@ -19,6 +19,9 @@ from repositories.nhandinh import cache
 from services.chungkhoan import market
 from services.nhandinh import ai as ai_service
 from services.nhandinh import data as service
+from services.troly import budget as budget_service
+
+budget_service.install()  # lượt AI của nhận định cũng được đếm và hạ bậc theo hạn mức
 
 now_vn = clock.now_vn
 gather, recommendations, safe = service.gather, service.recommendations, service.safe

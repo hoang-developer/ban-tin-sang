@@ -19,7 +19,7 @@ def plan(text, day, now, chat):
     dự phòng, không thử lại để tiết kiệm lượt AI)."""
     memory = memory_rules.summary(memory_repo.load(chat, now), now)
     system = rules.system_plan(day, WEEKDAYS[day.weekday()], tools.catalog(), memory)
-    out, _ = ai.chat(system, text.strip()[:300], max_tokens=PLAN_TOKENS, timeout=15, budget=25)
+    out, _ = ai.chat(system, text.strip()[:300], max_tokens=PLAN_TOKENS, timeout=15, budget=25, use="ke_hoach")
     parsed = rules.read(ai.first_json(out))
     if parsed is None:
         raise RuntimeError(f"AI trả kế hoạch không đúng lược đồ: {out[:100]!r}")
@@ -70,5 +70,5 @@ def compose(text, results):
     payload, names = safe_payload(results)
     if left is not None and left < COMPOSE_MIN_SECONDS:
         return "", names
-    out, _ = ai.chat(rules.system_compose(), rules.compose_input(text, payload), max_tokens=COMPOSE_TOKENS, timeout=15, budget=20)
+    out, _ = ai.chat(rules.system_compose(), rules.compose_input(text, payload), max_tokens=COMPOSE_TOKENS, timeout=15, budget=20, use="soan")
     return out.strip(), names

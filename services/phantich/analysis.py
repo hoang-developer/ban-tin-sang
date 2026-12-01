@@ -111,7 +111,7 @@ def ai_spec(question, day):
         "- nhom: chỉ điền khi hỏi cả một nhóm. Món cụ thể (cà phê, xăng, trà sữa, Grab...) thì để vào tu_khoa, "
         "kèm các cách viết hay gặp (vd [\"cà phê\", \"cafe\", \"coffee\"]).\n"
         "- thu: true nếu hỏi tiền thu vào (lương, thu nhập).\nCác nhóm (mã: tên):\n" + groups)
-    text, _ = ai.chat(system, question)
+    text, _ = ai.chat(system, question, use="loc")
     raw = ai.first_json(text)
     if not isinstance(raw, dict):
         raise RuntimeError(f"AI trả lời không đúng dạng: {text[:100]!r}")
@@ -195,7 +195,7 @@ def commentary_notes(label, facts_text):
               "\"💡 \" là 1 gợi ý tiết kiệm cụ thể có con số, làm được theo đúng số lần trong số liệu (vd trà "
               "sữa 9 lần/tháng thì bớt một nửa để dành thêm khoảng 250k/tháng).")
     try:
-        answer, _ = ai.chat(system, f"Số liệu chi tiêu {label}:\n{facts_text}")
+        answer, _ = ai.chat(system, f"Số liệu chi tiêu {label}:\n{facts_text}", use="nhan_xet")
         lines_ai = [line.strip() for line in answer.splitlines()]
         bullets = ["• " + re.sub(r"^([-*•]|\d+[.)])\s*", "", x) for x in lines_ai
                    if re.match(r"([-*•]|\d+[.)])\s*\S", x)][:3]  # model có khi đánh dấu "-" hay "1."

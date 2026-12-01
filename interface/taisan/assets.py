@@ -203,7 +203,7 @@ def health(day):
         try:
             # Vercel cắt hàm ở 60 giây mà lấy giá tài sản đã tốn một phần: nhận xét của AI chờ tối đa 15 giây, không kịp thì
             # bỏ phần nhận xét, vẫn gửi bảng chấm điểm
-            answer, _ = ai_client.chat(system, facts, timeout=12, budget=15)
+            answer, _ = ai_client.chat(system, facts, timeout=12, budget=15, use="nhan_xet")
             for raw in answer.splitlines():
                 raw = raw.strip()
                 if raw.startswith(("•", "✅")) and len(advice) < 5:

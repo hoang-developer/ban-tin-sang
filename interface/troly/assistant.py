@@ -45,6 +45,7 @@ from repositories.luong import salary as salary_repo
 from repositories.troly import memory as memory_repo
 from presentation.troly import tools_view
 from services.chitieu import ledger as ledger_service
+from services.troly import budget as budget_service
 from services.troly import planner as planner_service
 from domain.common.dates import WEEKDAYS
 from domain.common.format import vn_num
@@ -1105,7 +1106,9 @@ def screen(a, text, now):
 
 def unsure(text, down=False):
     """Không hiểu (hoặc AI bận): có số tiền thì hỏi có phải khoản chi không; không thì gợi ý cách nhắn."""
-    why = "AI đang bận nên mình chưa đọc được câu này" if down else "Mình chưa rõ câu này là việc gì"
+    out_of_quota = down and not budget_service.allows("hieu")
+    why = ("AI hôm nay hết lượt nên mình chưa đọc được câu này" if out_of_quota else "AI đang bận nên mình chưa đọc được câu này") \
+        if down else "Mình chưa rõ câu này là việc gì"
     quoted = html.escape(text.strip()[:80])
     if parse_amount(text):
         cid = kho.command("INCR", keys.CARD_COUNTER)
@@ -1210,7 +1213,8 @@ def planned_answer(text, results, topic):
         print(f"[lỗi] AI soạn câu trả lời: {e!r}", file=sys.stderr)
     link = TOPIC_LINK.get(topic)
     rows = [[("🔎 Xem chi tiết", link), chitieu_ctx.BACK]] if link else [[chitieu_ctx.BACK]]
-    return "💬 " + html.escape(body or tools_view.template_all(results), quote=False), rows
+    note = "" if body else budget_service.notice()  # lượt 2 bị tắt vì hạn mức: câu mẫu, nói rõ lý do
+    return "💬 " + html.escape(body or tools_view.template_all(results), quote=False) + (f"\n\n{note}" if note else ""), rows
 
 
 def plan_reply(text, now, chat, question):
@@ -1235,6 +1239,8 @@ def plan_reply(text, now, chat, question):
     if intent == "ngoai_pham_vi":
         return cannot_answer(text)
     if intent == "tro_chuyen":
+        if not budget_service.allows("xa_giao", now):  # hạn mức AI hao: tắt xã giao, để dành lượt cho ghi sổ
+            return f"💬 {html.escape(budget_service.notice(now))}\nMình vẫn ghi chi tiêu và trả lời số liệu như thường.", [[chitieu_ctx.BACK]]
         return chat_reply({"kieu": plan["kieu"], "cau": plan["cau"]}, text)
     results = planner_service.run_tools(plan, now.date())
     if not results:
@@ -1432,8 +1438,9 @@ def quick(text, now):
 def cannot_answer(text):
     """Câu hỏi ngoài sổ chi tiêu mà AI không trả lời được (bận, hết lượt, chưa bật): nói thật và đưa các màn hình có sẵn."""
     quoted = html.escape(text.strip()[:80])
+    notice = budget_service.notice() if ai_client.key() else ""  # AI hạ bậc theo hạn mức: nói ra, không im lặng
     return (f"🤔 Mình chưa trả lời được «{quoted}»: câu này ngoài sổ chi tiêu, mà AI đang bận hoặc chưa bật. Bạn thử lại "
-            "sau ít phút, hoặc xem số liệu có sẵn:",
+            "sau ít phút, hoặc xem số liệu có sẵn:" + (f"\n{notice}" if notice else ""),
             [[("💰 Tiền của tôi", "m:tien"), ("💳 Sổ nợ", "no:xem")], [("📊 Chi tiêu tháng", "bc:thang"), chitieu_ctx.BACK]])
 
 

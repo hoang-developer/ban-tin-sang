@@ -102,6 +102,14 @@ def ai_usage(day):
     return f"chitieu:hieu:thu:{day}"  # số lượt gọi AI hiểu câu trong ngày (INCR)
 
 
+def ai_calls(day):
+    return f"chitieu:ai:luot:{day}"  # số lượt gọi AI thành công trong ngày hạn mức (INCR), mọi chức năng cộng chung
+
+
+def ai_limit_hits(day):
+    return f"chitieu:ai:het:{day}"  # số lần nhà cung cấp AI báo hết lượt (429) trong ngày hạn mức (INCR), để đo hạn mức thật
+
+
 def benchmark_usage(day):
     return f"chitieu:danhgia:{day}"  # số lượt ?danhgia= trong ngày (INCR)
 

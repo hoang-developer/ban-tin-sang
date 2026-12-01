@@ -31,7 +31,7 @@ def ai_prompt(learned=None):
 def ai_request(notes, learned=None):
     """Hỏi AI nhóm của các ghi chú: ({ghi chú: mã}, model đã trả lời). Lỗi mạng, hết lượt... thì báo lỗi."""
     numbered = "\n".join(f"{i}. {note}" for i, note in enumerate(notes, 1))
-    text, model = ai.chat(ai_prompt(learned), numbered)
+    text, model = ai.chat(ai_prompt(learned), numbered, use="xep_nhom")
     found = ai.first_json(text)
     if not isinstance(found, dict):
         raise RuntimeError(f"AI trả lời không đúng dạng: {text[:100]!r}")
