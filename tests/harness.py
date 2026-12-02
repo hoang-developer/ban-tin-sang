@@ -146,10 +146,10 @@ class FakeAI:
 
     def chat(self, system, user, max_tokens=2000, image=None, timeout=25, budget=45, use=None):
         text = user if isinstance(user, str) else user[0]["text"]
-        if ai_client.gate:  # như ai.chat thật: hạn mức hao thì việc kém ưu tiên bị từ chối, lượt thành công được đếm
+        if ai_client.gate and not ai_client._bench:  # như ai.chat thật: hạn mức hao thì việc kém ưu tiên bị từ chối, lượt thành công được đếm
             ai_client.gate(use or "hieu")
         self.calls.append((system, text))
-        ai_client.notify("ok")
+        ai_client.notify("ok")  # trong ai.bench() notify tự bỏ qua
         if image is not None and self.photo is not None:  # câu trả lời soạn sẵn cho lần đọc ảnh kế tiếp
             return json.dumps(self.photo, ensure_ascii=False), "ai-gia"
         key = next((k for k in self.replies if isinstance(k, tuple) and k[0] in system and (

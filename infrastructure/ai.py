@@ -44,9 +44,30 @@ def openrouter_key():
     return os.environ.get("AI_API_KEY", "").strip()
 
 
+def bench_key():
+    """Khóa Gemini riêng cho bộ đo (biến GEMINI_BENCH_KEY, tạo ở một dự án Google khác để hạn mức tách khỏi bot đang chạy)."""
+    return os.environ.get("GEMINI_BENCH_KEY", "").strip()
+
+
+_bench = False  # đang trong khối ai.bench(): mọi lượt gọi AI dùng khóa đo, không đếm vào hạn mức của bot
+
+
+class bench:
+    """with ai.bench(): ... — bộ đo (interface/danhgia) gọi AI bằng khóa riêng GEMINI_BENCH_KEY, không dùng khóa của bot, không qua bộ đếm
+    và bậc hạ cấp hạn mức, không dự phòng sang OpenRouter. Không có khóa đo thì mọi lượt gọi trong khối báo lỗi (không bao giờ lấy khóa của bot)."""
+
+    def __enter__(self):
+        global _bench
+        self.previous, _bench = _bench, True
+
+    def __exit__(self, *exc):
+        global _bench
+        _bench = self.previous
+
+
 def key():
-    """Có AI không (Gemini hoặc OpenRouter)."""
-    return gemini_key() or openrouter_key()
+    """Có AI không (Gemini hoặc OpenRouter; trong ai.bench(): khóa đo)."""
+    return bench_key() if _bench else gemini_key() or openrouter_key()
 
 
 def openrouter_models():
@@ -57,6 +78,8 @@ def openrouter_models():
 def providers(vision=False):
     """[(tên, địa chỉ, key, các model)] theo thứ tự thử: Gemini trước, OpenRouter dự phòng.
     vision=True: model xem được ảnh."""
+    if _bench:
+        return [("Gemini (bộ đo)", GEMINI_URL, bench_key(), env_list("GEMINI_MODEL", GEMINI_MODELS))] if bench_key() else []
     out = []
     if gemini_key():
         out.append(("Gemini", GEMINI_URL, gemini_key(), env_list("GEMINI_MODEL", GEMINI_MODELS)))
@@ -128,7 +151,7 @@ on_result = None
 
 
 def notify(result):
-    if on_result:
+    if on_result and not _bench:
         try:
             on_result(result)
         except Exception as e:  # đếm hỏng không được làm hỏng lượt gọi AI
@@ -140,7 +163,7 @@ def chat(system, user, max_tokens=2000, image=None, timeout=AI_TIMEOUT, budget=4
     từng model; tất cả đều lỗi (mạng, bận, hết lượt...) thì báo lỗi. image=(bytes, kiểu ảnh) để gửi kèm ảnh.
     timeout: chờ mỗi model tối đa bao lâu; budget: tổng thời gian cho mọi lần thử (Vercel cắt hàm ở 60 giây).
     use: việc cần AI (domain/troly/budget.py), hạn mức còn ít thì việc kém ưu tiên bị từ chối (RuntimeError) để dành lượt cho ghi sổ."""
-    if gate:
+    if gate and not _bench:
         gate(use)
     started = datetime.now()
     if image:

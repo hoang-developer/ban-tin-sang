@@ -606,6 +606,21 @@ Mở `https://ban-tin-sang.vercel.app/api/chitieu`: dòng "AI xếp nhóm" cho b
 theo thứ tự, và số lượt OpenRouter đã dùng hôm nay (không tốn lượt). Thêm `?thu=1` vào cuối địa chỉ để thử
 gọi AI thật (tốn 1 lượt): trang báo model nào trả lời, mất bao lâu, hay lỗi gì.
 
+### Đo bot hiểu câu (tùy chọn, dành cho người sửa bot)
+
+Bộ đo gồm 362 câu: 113 câu hiểu việc và 125 câu lượt 1 của planner (cần AI thật), 124 ca định tuyến bằng luật (chạy miễn phí trong
+`python -m unittest`, không cần AI). Chạy AI thật chỉ khi sửa phần định tuyến hay lời dặn của AI, và **luôn bằng khóa riêng** để không tốn hạn mức
+của bot đang chạy:
+
+1. Tạo khóa Gemini ở **một dự án Google khác** (hạn mức tính theo dự án), thêm vào Vercel biến `GEMINI_BENCH_KEY`, rồi Redeploy. Không có biến này
+   thì trang đo từ chối chạy (không bao giờ dùng khóa của bot); bộ đếm và bậc hạ cấp hạn mức của bot cũng không đếm các lượt đo.
+2. Mở `https://ban-tin-sang.vercel.app/api/chitieu?danhgia=1&bo=pl&xoay=1&n=10`: chấm một lát 10 câu của bộ planner, nhớ vị trí, lần mở sau
+   chấm lát kế tiếp (hết bộ thì quay về đầu); 10 lát thì hết bộ, mỗi ngày một hai lát là đủ. Bỏ `bo=pl` để đo bộ 113 câu hiểu việc, thêm `nhom=pl_no`
+   để chỉ đo một nhóm, hoặc `tu=20` thay `xoay=1` để chọn vị trí. Mỗi lần tối đa 15 câu, mỗi câu một lượt AI, tối đa 80 lần mở mỗi ngày.
+3. Muốn lưu câu trả lời thật của AI làm dữ liệu test, thêm `ghi=1`: trang in thêm các dòng `FIXTURE<tab>{...}`. Dán phần JSON vào mục `ca` của
+   `tests/data/planner_fixtures.json` (thay dòng cùng `khoa`), rồi chạy `GHI_FIXTURE=1 python -m unittest tests.test_planner_fixtures` để tính lại đường
+   đi và kiểm câu trả lời thật vẫn qua bot an toàn.
+
 Dữ liệu nằm trong kho Upstash Redis của dự án (khóa `chitieu:...`). Bot chỉ trả lời chat có
 `TELEGRAM_CHAT_ID`; muốn dùng chung với người nhà thì thêm biến `CHITIEU_CHAT_ID` = các chat ID cách nhau
 dấu phẩy (người đó nhắn bot sẽ được báo chat ID của mình), mọi người ghi chung một sổ.

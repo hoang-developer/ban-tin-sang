@@ -110,6 +110,10 @@ def ai_limit_hits(day):
     return f"chitieu:ai:het:{day}"  # số lần nhà cung cấp AI báo hết lượt (429) trong ngày hạn mức (INCR), để đo hạn mức thật
 
 
+def benchmark_cursor(bo):
+    return f"chitieu:danhgia:con:{bo}"  # vị trí lát đo kế tiếp của bộ đo "bo" ("viec" | "pl"), để xoay vòng qua cả bộ (số)
+
+
 def benchmark_usage(day):
     return f"chitieu:danhgia:{day}"  # số lượt ?danhgia= trong ngày (INCR)
 
