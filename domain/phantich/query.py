@@ -11,7 +11,7 @@ from domain.common.text import norm, plain
 QUESTION_WORDS = ["bao nhieu", "nhieu nhat", "it nhat", "lon nhat", "may lan", "so voi", "so sanh", "the nao",
                   "tai sao", "liet ke", "nhung khoan", "cac khoan", "het bao", "khoan nao", "nhom nao", "ngay nao",
                   "trung binh", "co phai", "vao dau", "tieu gi", "chi gi", "nhieu hon", "it hon", "bao gio", "khi nao",
-                  "luc nao", "co nen"]
+                  "luc nao", "co nen", "la gi", "la sao", "khac gi", "khac nhau"]  # "quy tắc 50/30/20 là gì": số trong câu không phải khoản chi
 QUESTION_ENDS = ("khong", "ko", "chua", "nhi")  # "tháng này tiêu nhiều hơn tháng trước không"
 KINDS = ("tong", "nhom", "lon_nhat", "liet_ke", "so_sanh", "theo_ngay")
 
@@ -116,9 +116,9 @@ SPENDING_WORDS = re.compile(r"(?<!\w)(?:chi tieu|chi phi|khoan chi|da chi|da tie
                             r"chi gi|tieu gi|het bao|ton bao|ton het|ton nhieu|mua gi)(?!\w)")
 
 
-# Câu xin lời khuyên hay giả định ("có nên mua laptop không", "nếu mua xe 30tr thì còn bao nhiêu"): nhắc tên món nhưng không hỏi khoản đã chi,
+# Câu xin lời khuyên, giả định hay hỏi định nghĩa ("FPT là gì", "có nên mua laptop không", "nếu mua xe 30tr thì còn bao nhiêu"): nhắc tên món nhưng không hỏi khoản đã chi,
 # tìm trong sổ chỉ ra "không có khoản nào khớp", trả lời sai. Để planner trả lời (có số liệu của người dùng).
-ADVICE = re.compile(r"(?<!\w)(?:co nen|nen khong|nen chua|duoc khong|duoc chua|co duoc|neu|gia su|gia nhu|thi con|thi sao|thi du)(?!\w)")
+ADVICE = re.compile(r"(?<!\w)(?:co nen|nen khong|nen chua|duoc khong|duoc chua|co duoc|neu|gia su|gia nhu|thi con|thi sao|thi du|la gi|la sao|khac gi|khac nhau|nghia la)(?!\w)")
 
 
 def about_spending(question, day, cfg, learned):
