@@ -13,6 +13,7 @@ mục "PR 3.x" dưới đây là việc code sẽ làm theo bản này; sai khá
   nối vào `respond` sau `hoi` bằng luật. Khác thiết kế: lượt 2 đã có ngay (kiểm số thêm ở PR 3.5); `finance_facts` bị bỏ
   khỏi đường `ask_ai` (số liệu cá nhân chỉ đi qua planner, đã che tên; tham số `facts` của `prompt` còn lại cho bộ đo `danhgia`, dọn ở giai đoạn 4). Câu có số bằng
   chữ ghép ("ba lăm nghìn") không đọc bằng luật mà để AI hiểu.
+- **PR 4.4**: đóng nốt chỗ hở ở đường hiểu một việc: AI trả việc `tra_loi` (câu tự viết, không có số liệu thật) nay chỉ mở màn hình; tham số `facts` đã bỏ, đúng ý «số liệu cá nhân chỉ đi qua planner, đã che tên» của mục 6.
 - **PR 3.8 xong** (rà soát cuối, đọc lại toàn bộ thay đổi giai đoạn 3 theo ba câu hỏi của kế hoạch). Chỗ hở đã vá:
   1. Câu hỏi lại (`hoi_lai`) do AI viết chưa qua rào chắn: nay qua `guardrails.ask_back` (mã chứng khoán, cụm hứa hẹn, không có số), không qua thì dùng câu hỏi mẫu.
   2. Câu trò chuyện (`tro_chuyen`) không có số liệu nào đứng sau nên số tiền trong đó dễ là số bịa về người dùng ("hôm nay bạn đã tiêu 250k"):

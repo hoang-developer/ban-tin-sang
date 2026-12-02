@@ -1,8 +1,8 @@
 """Bộ câu đo khả năng hiểu tin nhắn của bot chi tiêu (benchmark.py chạy, ?danhgia= trên trang tình trạng).
 
 Mỗi câu: (nhóm, câu, [việc mong đợi]). Việc mong đợi chỉ ghi các trường cần đúng; trường khác bot đưa thêm không
-sao. Câu chạy với ngữ cảnh mẫu (benchmark.DEMO_CONTEXT, DEMO_FACTS) và ngày cố định benchmark.DAY (thứ Sáu 20/11/2026),
-không dùng dữ liệu thật. "tra_loi" có "chua": câu trả lời phải chứa các chuỗi đó (số lấy từ DEMO_FACTS).
+sao. Câu chạy với ngữ cảnh mẫu (benchmark.DEMO_CONTEXT) và ngày cố định benchmark.DAY (thứ Sáu 20/11/2026), không dùng dữ liệu thật và
+không kèm số liệu tài chính. Câu hỏi về số liệu của người dùng ("tôi còn nợ bao nhiêu") không ở đây mà ở bộ PLANNER cuối file.
 """
 
 CAU = [
@@ -117,17 +117,6 @@ CAU = [
     ("hoi_chi", "hôm qua tiêu bao nhiêu", [{"viec": "hoi"}]),
     ("hoi_chi", "khoản nào lớn nhất tháng này", [{"viec": "hoi"}]),
     ("hoi_chi", "tháng này đã chi bao nhiêu rồi", [{"viec": "hoi"}]),
-    # ---- Hỏi về tài chính: trả lời thẳng bằng số liệu ---------------------------------------------------
-    ("hoi_tc", "tôi còn nợ bao nhiêu", [{"viec": "tra_loi", "chua": ["271"]}]),
-    ("hoi_tc", "bao giờ trả xong nợ bác Vân", [{"viec": "tra_loi", "chua": ["2037"]}]),
-    ("hoi_tc", "quỹ dự phòng đủ chưa", [{"viec": "tra_loi", "chua": ["15"]}]),
-    ("hoi_tc", "bao giờ quỹ dự phòng đủ", [{"viec": "tra_loi", "chua": ["10/2027"]}]),
-    ("hoi_tc", "quỹ VMEEF lãi lỗ thế nào", [{"viec": "tra_loi", "chua": ["8k"]}]),
-    ("hoi_tc", "tháng này mua điện thoại 10tr được không", [{"viec": "tra_loi"}]),
-    ("hoi_tc", "hôm nay còn được tiêu bao nhiêu", [{"viec": "tra_loi", "chua": ["217"]}]),
-    ("hoi_tc", "tài sản ròng của tôi bao nhiêu", [{"viec": "tra_loi", "chua": ["137"]}]),
-    ("hoi_tc", "tài khoản techcombank còn bao nhiêu tiền", [{"viec": "tra_loi", "chua": ["19,83"]}]),
-    ("hoi_tc", "cuối tháng này nên mua VMEEF bao nhiêu", [{"viec": "tra_loi", "chua": ["5"]}]),
     # ---- Mở màn hình ----------------------------------------------------------------------------------
     ("xem", "xem báo cáo tuần", [{"viec": "xem", "man": "chi_tieu"}]),
     ("xem", "mở kế hoạch", [{"viec": "xem"}]),

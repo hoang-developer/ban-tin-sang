@@ -129,3 +129,29 @@ class SuaThanhSoRatLon(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AIKhongTuTraLoiSoLieu(unittest.TestCase):
+    """Đường hiểu một việc không kèm số liệu tài chính, nên câu AI tự viết về số dư, nợ là số bịa: không bao giờ hiện cho người dùng."""
+
+    def setUp(self):
+        h.reset()
+        h.at(2026, 11, 20, 10)
+
+    def test_viec_tra_loi_cua_ai_chi_mo_man_hinh(self):
+        a = assistant.clean({"viec": "tra_loi", "cau": "Bạn còn nợ 5tr, trả xong tháng sau.", "man": "no"})
+        self.assertEqual(a, {"viec": "xem", "man": "no"})
+        self.assertEqual(assistant.clean({"viec": "tra_loi", "cau": "Còn 3tr"}), {"viec": "xem", "man": "tong_quan"})
+
+    def test_cau_ai_bia_so_khong_toi_nguoi_dung(self):
+        text = "khoản nợ nào lãi cao nhất"  # không có dấu hỏi: đi đường hiểu một việc
+        h.job(text, {"viec": "tra_loi", "cau": "Khoản nợ chú Tư lãi 18%/năm, còn 45tr.", "man": "no"})
+        reply, buttons = h.say(text)
+        self.assertNotIn("45tr", reply)
+        self.assertNotIn("18%", reply)
+        self.assertIn("Chưa có khoản nợ nào", reply)  # mở màn hình sổ nợ: số do code tính, không phải câu AI
+
+    def test_loi_dan_khong_con_nhac_so_lieu(self):
+        system = assistant.prompt(h.CLOCK["now"].date())
+        self.assertNotIn("SỐ LIỆU", system)
+        self.assertNotIn('"tra_loi"', system)

@@ -245,7 +245,7 @@ def personal_context():
     return "\n".join(lines)
 
 
-def prompt(day, personal=True, facts=None, people=None):
+def prompt(day, personal=True, people=None):
     today = f"{WEEKDAYS[day.weekday()]} {day:%d/%m/%Y} ({day.isoformat()})"
     return (
         f"Bạn là bộ điều phối của một bot quản lý tài chính cá nhân của người Việt. Hôm nay là {today}. Đọc tin nhắn rồi "
@@ -299,12 +299,7 @@ def prompt(day, personal=True, facts=None, people=None):
         '- "ngay_luong": ngày nhận lương hằng tháng. "ngay_luong" (1–31), "tien".\n'
         "HỎI, XEM\n"
         '- "hoi": hỏi về các khoản chi, thu ĐÃ GHI (hết bao nhiêu, nhiều nhất, so sánh, liệt kê theo thời gian, nhóm).\n'
-        + ('- "tra_loi": hỏi về tình hình tài chính (nợ, bao giờ trả xong, quỹ dự phòng, đầu tư lãi lỗ, nên mua bao nhiêu, '
-           'tài sản, số dư, còn được tiêu, có mua được món gì không). "cau": câu trả lời 1–3 câu, xưng "bạn", CHỈ dùng số '
-           'trong phần SỐ LIỆU bên dưới, viết số y như SỐ LIỆU (8k, 1,01tr, ~10/2037); không có số liệu thì nói chưa có. '
-           '"man": màn hình liên quan (cùng danh sách của "xem"). Câu HỎI (bao nhiêu, bao giờ, khi nào, thế nào, được '
-           'không, có nên) luôn là "tra_loi", không phải "xem".\n' if facts else "")
-        + '- "xem": ra lệnh mở, xem một màn hình (mở…, xem…, cho xem…)' + ("" if facts else ", hoặc hỏi về nợ, tài sản, quỹ, kế hoạch") + '. "man" là '
+        + '- "xem": ra lệnh mở, xem một màn hình (mở…, xem…, cho xem…)' + ", hoặc hỏi về nợ, tài sản, quỹ, kế hoạch" + '. "man" là '
         'một trong: tong_quan, chi_tieu (báo cáo chi tiêu; thêm "ky": ngay | tuan | thang | thangtruoc), tai_san, no, '
         'ke_hoach, chia_luong, du_phong, dau_tu, tiet_kiem, suc_khoe, lich_su, bieu_do, du_bao, ngan_sach, huong_dan.\n'
         '- "tro_chuyen": chào hỏi, cảm ơn, hỏi bot làm được gì, hoặc hỏi KHÁI NIỆM tài chính chung không cần số liệu của người dùng '
@@ -341,18 +336,12 @@ def prompt(day, personal=True, facts=None, people=None):
         '19000000, "ghi_chu": "lương"}, {"viec": "du_phong", "tien": 3000000, "chieu": "nap"}, {"viec": "chi", "tien": '
         '200000, "ghi_chu": "ăn tối"}]}\n'
         'tháng này cà phê hết bao nhiêu → {"viec": "hoi"}\n'
-        + ('còn nợ bao nhiêu → {"viec": "tra_loi", "cau": "Bạn còn nợ … (theo SỐ LIỆU)", "man": "no"}\n'
-           'tháng này mua tai nghe 2tr được không → {"viec": "tra_loi", "cau": "… (so với số còn được tiêu, kế hoạch '
-           'trong SỐ LIỆU)", "man": "chia_luong"}\n'
-           'bao giờ trả xong thẻ → {"viec": "tra_loi", "cau": "Thẻ … trả xong khoảng … (theo SỐ LIỆU)", "man": "no"}\n'
-           if facts else
-           'tôi còn nợ bao nhiêu → {"viec": "xem", "man": "no"}\n')
+        + 'tôi còn nợ bao nhiêu → {"viec": "xem", "man": "no"}\n'
         + 'mở sổ nợ → {"viec": "xem", "man": "no"}\n'
         'chào bot → {"viec": "tro_chuyen", "kieu": "xa_giao", "cau": "Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản…"}\n'
         'lãi suất kép là gì → {"viec": "tro_chuyen", "kieu": "khai_niem", "cau": "Lãi kép là lãi tính trên cả gốc lẫn lãi đã '
         'cộng dồn từ các kỳ trước…"}'
-        + (("\n" + personal_context()) if personal else "") + (("\n" + people) if people else "")
-        + (f"\nSỐ LIỆU (bot đã tính sẵn, đúng tới hôm nay):\n{facts}" if facts else ""))
+        + (("\n" + personal_context()) if personal else "") + (("\n" + people) if people else ""))
 
 
 
@@ -420,7 +409,7 @@ BUTTON_ONLY = frozenset({"doi_chieu", "doi_chieu_sl"})  # việc chỉ bắt đ�
 
 def clean(raw, text=None, ongoing=None):
     """JSON của AI -> việc hợp lệ: bỏ trường lạ, sai kiểu; số tiền chính đối chiếu với số code đọc được trong câu.
-    Nhiều việc: {"viec": "_nhieu", "ds": [...]}; trả lời câu hỏi: {"viec": "tra_loi", "cau", "man"}. ongoing: việc đang làm dở (tin là câu
+    Nhiều việc: {"viec": "_nhieu", "ds": [...]}. ongoing: việc đang làm dở (tin là câu
     trả lời cho việc đó), chỉ khi đó mới nhận việc chỉ mở bằng nút (BUTTON_ONLY)."""
     job = raw.get("viec") if isinstance(raw, dict) else None
     if job == "nhieu":
@@ -430,12 +419,9 @@ def clean(raw, text=None, ongoing=None):
         if len(pairs) == 1:
             return clean(pairs[0][0], text)  # một việc: đối chiếu số tiền với câu như thường
         return {"viec": "_nhieu", "ds": [j for _, j in pairs]} if pairs else {"viec": "khac"}
-    if job == "tra_loi":
-        answer = str(raw.get("cau") or "").strip()[:600]
+    if job == "tra_loi":  # đường hiểu một việc không có số liệu nào để AI trả lời: câu AI tự viết sẽ là số bịa, nên chỉ mở màn hình liên quan
         man = raw.get("man") if raw.get("man") in SCREENS else None
-        if not answer:
-            return {"viec": "xem", "man": man or "tong_quan"}
-        return {"viec": "tra_loi", "cau": answer, **({"man": man} if man else {})}
+        return {"viec": "xem", "man": man or "tong_quan"}
     if job == "tro_chuyen":
         answer = str(raw.get("cau") or "").strip()
         kind = "khai_niem" if raw.get("kieu") == "khai_niem" else "xa_giao"
@@ -472,10 +458,10 @@ def clean(raw, text=None, ongoing=None):
     return a
 
 
-def ask_ai(text, day, context=None, personal=True, people=None, facts=None):
+def ask_ai(text, day, context=None, personal=True, people=None):
     """Nhờ AI hiểu một tin thành việc. context=(việc đang dở, câu bot vừa hỏi hoặc None): tin là câu trả lời/lời sửa.
-    people: thay tên nợ, tài khoản, quỹ của người dùng (đo bằng interface/danhgia/benchmark.py dùng ngữ cảnh mẫu); facts: số liệu tài chính."""
-    system = prompt(day, personal and people is None, facts, people)
+    people: thay tên nợ, tài khoản, quỹ của người dùng (đo bằng interface/danhgia/benchmark.py dùng ngữ cảnh mẫu). Số liệu tài chính không bao giờ đi kèm (chỉ planner, đã che tên)."""
+    system = prompt(day, personal and people is None, people)
     if context:
         doing, asked = context
         system += ("\nĐang làm dở việc này: " + repr({k: v for k, v in doing.items() if not k.startswith("_")})
@@ -793,17 +779,6 @@ def run_many(jobs, now, chat):
         text = reply[0] if isinstance(reply, tuple) else reply
         out.append(text.split("\n🔥")[0])  # bỏ dòng chuỗi ngày ghi lặp lại ở mỗi khoản
     return "\n\n".join(out), [[("🏠 Hôm nay", "m:home"), ("💰 Tiền của tôi", "m:tien")]]
-
-
-ANSWER_LINKS = {"no": "no:xem", "du_phong": "dp:xem", "dau_tu": "dt:xem", "tai_san": "m:tien", "ke_hoach": "m:lt",
-                "chia_luong": "kh:chia", "du_bao": "db", "tong_quan": "m:home", "chi_tieu": "m:chi", "tiet_kiem": "tk:xem",
-                "suc_khoe": "ts:sk", "ngan_sach": "m:ns"}
-
-
-def answer(a):
-    """Trả lời thẳng câu hỏi tài chính (AI viết từ số liệu bot tính sẵn), kèm nút mở màn hình liên quan."""
-    link = ANSWER_LINKS.get(a.get("man"))
-    return f"💬 {html.escape(a['cau'])}", [[("🔎 Xem chi tiết", link), chitieu_ctx.BACK] if link else [chitieu_ctx.BACK]]
 
 
 def card(a, chat, cid=None):
@@ -1429,8 +1404,6 @@ def handle(a, text, now, chat):
         return features.phantich().hoi(text, now.date())
     if job == "xem":
         return screen(a, text, now)
-    if job == "tra_loi":
-        return answer(a)
     if job == "tro_chuyen":
         return chat_reply(a, text)
     if job == "_nhieu":

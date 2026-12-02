@@ -81,8 +81,26 @@ flowchart TD
 | Nút, /lệnh, câu trả lời ngắn, mua/bán đúng mẫu, «không tiêu» | Code | Mọi lúc, không cần LLM |
 | Khoản chi thường («cà phê 35k») | Code đọc số tiền; LLM chỉ đoán nhóm khi gặp ghi chú lạ | Phần lớn tin nhắn |
 | Câu hỏi về chi tiêu | LLM đổi câu hỏi thành bộ lọc, **code tính số** | Câu có dấu hỏi, «bao nhiêu», «nhiều nhất»… |
-| Việc tài chính (quỹ, vàng, nợ, chuyển tiền…) | **LLM hiểu ý**, code soát lại, người dùng bấm ✅ | Câu có chữ báo hiệu hoặc không có số tiền |
+| Câu hỏi về số liệu của bạn (nợ, tài sản, quỹ, kế hoạch, chi theo kỳ) | **Planner**: LLM chọn tối đa 3 công cụ chỉ đọc, **code tính số**, LLM soạn câu từ số liệu đã che tên, code kiểm lại số (không khớp thì câu mẫu) | Câu hỏi mà luật sổ chi tiêu không trả lời được |
+| Xã giao, giải thích khái niệm chung | Planner lượt 1 (kèm câu trả lời), code lọc: không mã chứng khoán, không hứa hẹn, không số tiền bịa, có chân tin | Câu không có số tiền, không có chữ báo hiệu việc |
+| Việc tài chính (quỹ, vàng, nợ, chuyển tiền…) | **LLM hiểu ý** (không kèm số liệu cá nhân), code soát lại, người dùng bấm ✅ | Câu có chữ báo hiệu hoặc không có số tiền |
 | Ảnh | LLM đọc ảnh | Mọi ảnh |
 
 Bấm nút không bao giờ gọi LLM. LLM không bao giờ tự ghi gì: việc nào LLM hiểu ra cũng phải qua thẻ ✅, trừ khoản chi
 thường (ghi ngay, có nút ✏️ sửa nhóm, ❌ xóa).
+
+## Chính sách rủi ro khi ghi tiền (`domain/chitieu/risk.py`)
+
+Mọi đường ghi tiền, dù do luật hay AI hiểu, qua cùng một chính sách trước khi ghi:
+
+| Mức | Khi nào | Bot làm |
+|---|---|---|
+| Ghi ngay | khoản chi đến 2tr, một số tiền, ngày không ở tương lai, không phải dự định hay câu hỏi; khoản thu gõ «+» | ghi, có nút ❌ Xóa (hoàn tác trong 24 giờ) |
+| Hỏi lại | chi trên 2tr, nhiều số tiền trong một dòng, ngày chưa tới, dự định, giả định, đọc từ ảnh, mọi việc đổi tài sản, nợ, đầu tư | thẻ «Mình hiểu là…» hoặc «Kiểm tra lại», bấm ✅ mới làm |
+| Xác nhận hai lần | một khoản từ 50tr trở lên (thường gõ thừa số 0), kể cả sửa số tiền thành số đó, kể cả khi AI bận | bấm ✅ hai lần |
+
+Planner không có đường ghi riêng: việc ghi do planner nhận ra (`ghi_viec`) đi tiếp đường cũ tới thẻ. Test khóa điều này: `tests/test_planner_chi_doc.py`.
+
+## Hạn mức AI và bậc dự phòng (`domain/troly/budget.py`)
+
+Mọi lượt gọi AI thành công được đếm chung (`repositories/troly/usage.py`), mốc 50 lượt mỗi ngày (`AI_DAILY_LIMIT`). Dùng tới 60% thì tắt xã giao, nhận xét, nhận định tự gửi và lời soạn lượt 2 (số liệu vẫn trả bằng câu mẫu); 80% thì chỉ còn hiểu câu ghi sổ và đọc ảnh; 95% thì không gọi AI. Mỗi lần hạ bậc bot nói rõ trong câu trả lời. AI lỗi hay bận ở bất kỳ bậc nào: câu hỏi về chi tiêu đã ghi do luật trả lời, câu khác nói thật là chưa trả lời được kèm nút Tiền, Nợ, Chi tiêu; tin có số tiền thì hỏi lại bằng thẻ (có nút ghi chi, ghi thu), không tự đoán. Bộ đo chất lượng dùng khóa riêng `GEMINI_BENCH_KEY`, không đếm vào hạn mức này.
