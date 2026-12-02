@@ -4,8 +4,7 @@ không ghi gì, rồi so với việc mong đợi.
 - plan(text): bot sẽ làm những việc gì với câu này (danh sách việc), không ghi sổ, không gửi tin.
 - plan_planner(text, memory): lượt 1 của planner cho một câu (chỉ gọi AI chọn ý định và công cụ, không chạy công cụ, không ghi).
 - run_planner(tu, n, nhom): chấm một đoạn bộ questions.PLANNER (?danhgia=1&bo=pl).
-- run(tu, n, nhom): chấm một đoạn bộ câu (trang tình trạng: ?danhgia=1&tu=0&n=8). Dùng ngữ cảnh mẫu (DEMO_CONTEXT,
-  DEMO_FACTS) và ngày cố định DAY, không dùng dữ liệu thật; AI thật (Gemini) nên giới hạn số lượt mỗi ngày.
+- run(tu, n, nhom): chấm một đoạn bộ câu (trang tình trạng: ?danhgia=1&tu=0&n=8). Dùng ngữ cảnh mẫu (DEMO_CONTEXT) và ngày cố định DAY, không dùng dữ liệu thật; AI thật (Gemini) nên giới hạn số lượt mỗi ngày.
 """
 import json
 import re
@@ -31,18 +30,6 @@ DEMO_CONTEXT = ("Khoản nợ đang có: bác Vân; thẻ Techcombank trả góp
                 "Quỹ mở đang đầu tư định kỳ: VMEEF; quỹ chờ: VFF")
 DEMO_NAMES = ["bác Vân", "thẻ Techcombank trả góp", "VCB", "Techcombank", "MoMo", "tiền mặt", "DNSE", "TCB", "MB", "Hùng",
               "em gái"]
-DEMO_FACTS = """Hôm nay thứ Sáu 20/11/2026. Lương 19tr về ngày 5.
-Tháng 11: đã thu 19tr · đã chi 3,2tr (không tính trả nợ) · hôm nay đã chi 205k
-Mỗi ngày được tiêu: hôm nay còn 217k, mức 422k/ngày (thu 19tr − trả nợ 6,39tr − quỹ dự phòng 4,4tr − đầu tư 5tr = 3,21tr chi tiêu/tháng, còn 11 ngày)
-Kế hoạch chia lương tháng 11: trả nợ 6,39tr ✅ đã trả · quỹ dự phòng 4,4tr (đã nạp 3tr) · đầu tư VMEEF 5tr (đã để 0đ) · còn thiếu 2,4tr
-Tài khoản: Techcombank (chính) ~19,83tr · MoMo 450k · tiền mặt 800k · DNSE 21k
-Quỹ dự phòng 15tr / mục tiêu 60tr (6 tháng chi thiết yếu 10tr) · cần 4,09tr/tháng để đủ trước 10/2027
-Nợ còn 271,2tr: bác Vân 263tr (không lãi, 2tr/tháng, xong ~10/2037) · thẻ Techcombank trả góp 8,2tr (4,39tr/tháng, xong ~01/2027)
-Đầu tư quỹ VMEEF: 66,9 ccq ≈ 1,01tr, lãi 8k (+0,8%) · kế hoạch tháng 11: 12,12tr · cuối tháng dự kiến mua ~5tr · hạn đặt lệnh 14:40 30/11 · quỹ chờ VFF 0đ
-Cổ phiếu 106,34tr, lỗ 42,21tr (−28,4%): SSI 5.160 cp (−29%) · HPG 100 cp (−2%)
-Vàng: nhẫn 0,5 chỉ ≈ 6,67tr, lãi 77k (+1,2%)
-Tài sản ròng −137,34tr (tài sản 133,86tr, nợ 271,2tr)
-Chi trung bình 3 tháng qua: 9,8tr/tháng · nhóm nhiều nhất tháng này: ăn uống 1,4tr, đi lại 620k"""
 
 
 def money_rule(text):
@@ -63,7 +50,7 @@ def as_list(a):
     return [a]
 
 
-def plan(text, day=DAY, people=DEMO_CONTEXT, facts=DEMO_FACTS):
+def plan(text, day=DAY, people=DEMO_CONTEXT):
     """Đường đi của câu trong interface/chitieu/bot.respond (luật trước, AI sau), không ghi gì: danh sách việc."""
     troly = features.troly()
     t = text.strip()
@@ -80,10 +67,12 @@ def plan(text, day=DAY, people=DEMO_CONTEXT, facts=DEMO_FACTS):
     if len(bare) <= 40 and not parse_amount(t) and troly.NO_SPEND.search(bare):
         return [{"viec": "khong_tieu"}]
     question = features.phantich().is_question(t)
-    if question and not (ai_client.key() and troly.beyond_spending(t)):
-        return [{"viec": "hoi"}]
-    if question or troly.wants(t, DEMO_NAMES):
-        a = troly.ask_ai(t, day, people=people, facts=facts if question else None)  # như bot thật: số liệu chỉ đi kèm câu hỏi
+    if question and features.phantich().about_spending(t, day):
+        return [{"viec": "hoi"}]  # câu hỏi về khoản đã ghi: luật trả lời, không tốn lượt AI
+    if question:
+        return [{"viec": "planner"}]  # câu hỏi khác: bot hỏi planner (đo bằng run_planner, bộ questions.PLANNER)
+    if troly.wants(t, DEMO_NAMES):
+        a = troly.ask_ai(t, day, people=people)  # không kèm số liệu cá nhân, như bot thật
         out = []
         for one in as_list(a):
             if one.get("viec") == "chi" and not one.get("tien"):  # AI bảo là khoản chi: bot ghi bằng luật

@@ -37,14 +37,14 @@ Thư mục gốc không còn file `.py` nào (`ROOT_PY_MAX = 0`, `LEGACY_IMPORTS
 
 | Nhóm | Chức năng |
 |---|---|
-| Bot chi tiêu | `chitieu` (sổ, nhóm, báo cáo, ngân sách, lệnh, định tuyến), `phantich` (dự báo, hỏi đáp, biểu đồ, nhận xét), `taisan`, `no`, `tietkiem`, `duphong`, `dautu` (quỹ mở), `kehoach` (chia lương), `doichieu`, `docanh` (đọc ảnh hóa đơn), `troly` (hiểu câu thường), `menu`, `thongbao` (tin sáng/tối gộp), `kiemtra` (/kiemtra: nghi vấn dữ liệu cũ, chỉ đọc), `danhgia` (công cụ đo bot hiểu câu) |
+| Bot chi tiêu | `chitieu` (sổ, nhóm, báo cáo, ngân sách, lệnh, định tuyến), `phantich` (dự báo, hỏi đáp, biểu đồ, nhận xét), `taisan`, `no`, `tietkiem`, `duphong`, `dautu` (quỹ mở), `kehoach` (chia lương), `doichieu`, `docanh` (đọc ảnh hóa đơn), `troly` (hiểu câu thường, planner hai lượt, trí nhớ ngắn, hạn mức AI), `menu`, `thongbao` (tin sáng/tối gộp), `kiemtra` (/kiemtra: nghi vấn dữ liệu cũ, chỉ đọc), `danhgia` (công cụ đo bot hiểu câu) |
 | Bot bản tin | `bantin` (thời tiết, vàng, chỉ số, tin), `canhbao` (mưa, không khí, vàng, VN-Index, mã chạm giá, từ khóa), `chungkhoan` (`/stock`), `tintuc` (`/tin`), `thoitiet`, `nhandinh` (ngành, khuyến nghị CTCK, AI tổng hợp), `lenh` (bảng lệnh), `lich` (việc theo giờ), `amlich` (âm lịch, thuần) |
 
 Mỗi chức năng thường có: `domain/<cn>/` (luật), `services/<cn>/` (dữ liệu), `presentation/<cn>/view.py` (chữ), `interface/<cn>/` (lệnh/nút), thêm `repositories/<cn>/` nếu có dữ liệu lưu.
 
 ### Điểm vào quan trọng
 
-- `interface/chitieu/bot.py`: `answer`, `respond`, `on_button`, bảng `COMMANDS`; thứ tự xử lý một tin: lệnh, khoản chi/thu thường, rồi `interface/troly/assistant.py` (AI hiểu câu).
+- `interface/chitieu/bot.py`: `answer`, `respond`, `on_button`, bảng `COMMANDS`; thứ tự xử lý một tin: lệnh, trả lời ngắn cho thẻ đang chờ, mua/bán đúng mẫu, câu hỏi về khoản đã ghi (luật), **planner** (`interface/troly/assistant.plan_reply`: câu hỏi số liệu, xã giao, khái niệm), rồi khoản chi/thu thường và AI hiểu một việc (`assistant.understand`); mọi việc có tiền qua `domain/chitieu/risk.py` trước khi ghi. Đọc `docs/luong-tin-nhan.md` và `docs/thiet-ke-planner.md`.
 - `interface/chitieu/context.py`: hàm tiện dụng gắn với cấu hình nhóm của người dùng (`today`, `name`, `classify`, `report`, `token`, `owner_chats`…).
 - `interface/chitieu/features.py`: hàm nạp muộn (`taisan()`, `dautu()`, `troly()`…) để các chức năng gọi lẫn nhau mà không vòng import.
 - `interface/lenh/bot.py`: `answer`, `on_button`, `MENU` của bot bản tin. `interface/lich/jobs.py`: danh sách `JOBS` và `run(now)`.
@@ -55,7 +55,7 @@ Mỗi chức năng thường có: `domain/<cn>/` (luật), `services/<cn>/` (d�
 ## Quy ước làm việc
 
 - **Hành vi là hợp đồng**: tin nhắn, nút, cấu trúc Redis (khóa và JSON) không đổi khi tái cấu trúc. Khóa Redis chỉ khai báo ở `repositories/keys.py`; test `tests/test_keys.py` giữ chuỗi khóa nguyên vẹn.
-- **Luật nhận tiền/ngày/nhóm là code, AI chỉ hiểu câu**: số liệu luôn do code tính; AI lỗi hay bận thì bot hỏi lại bằng nút, không tự đoán. Chỉ dùng Gemini gói miễn phí; không tự chạy bộ đo bằng AI thật (113 câu hiểu việc `questions.CAU`, 125 câu lượt 1 planner `questions.PLANNER`; `?danhgia=1`, thêm `&bo=pl` cho bộ planner) khi không động tới định tuyến; 124 ca định tuyến bằng luật (`tests/data/dinh_tuyen.py`) chạy miễn phí mỗi lần test (hạn mức hạ bậc tính trên 50 lượt/ngày, `AI_DAILY_LIMIT` đổi được; bộ đếm ở `repositories/troly/usage.py`, mọi lời gọi `ai.chat` phải khai `use=` việc của mình).
+- **Luật nhận tiền/ngày/nhóm là code, AI chỉ hiểu câu**: số liệu luôn do code tính; AI lỗi hay bận thì bot hỏi lại bằng nút, không tự đoán. Chỉ dùng Gemini gói miễn phí; không tự chạy bộ đo bằng AI thật (103 câu hiểu việc `questions.CAU`, 125 câu lượt 1 planner `questions.PLANNER`; `?danhgia=1`, thêm `&bo=pl` cho bộ planner) khi không động tới định tuyến, và khi chạy phải dùng khóa riêng `GEMINI_BENCH_KEY` (`ai.bench()`, README mục «Đo bot hiểu câu»); 126 ca định tuyến bằng luật (`tests/data/dinh_tuyen.py`) và 125 câu AI ghi sẵn (`tests/data/planner_fixtures.json`) chạy miễn phí mỗi lần test (hạn mức hạ bậc tính trên 50 lượt/ngày, `AI_DAILY_LIMIT` đổi được; bộ đếm ở `repositories/troly/usage.py`, mọi lời gọi `ai.chat` phải khai `use=` việc của mình).
 - **Gọi giờ qua `infrastructure/clock.now_vn()`** (hoặc `interface.chitieu.context.today()`), không gọi `datetime.now` trong luồng chính, để test đổi đồng hồ được.
 - **Gọi mạng qua `infrastructure/*`**; trong code gọi theo kiểu `module.hàm(...)` (không `from module import hàm`) ở chỗ test cần thay thế, vì test thay bằng cách gán thuộc tính mô-đun.
 - Văn bản cho người dùng viết tiếng Việt có dấu; commit và PR cũng tiếng Việt. Không đưa tên model AI vào commit/PR. Không commit file sao kê ngân hàng hay dữ liệu cá nhân.
@@ -67,9 +67,10 @@ Mỗi chức năng thường có: `domain/<cn>/` (luật), `services/<cn>/` (d�
 python -m unittest discover -s tests -t . -v
 ```
 
-- CI `kiemthu` (`.github/workflows/kiemthu.yml`, Python 3.12) chạy lệnh trên cho mỗi push vào `main` và mỗi pull request. Hiện hơn 480 test, chạy trong vài giây; không gọi Telegram, Redis, Fmarket hay AI thật.
+- CI `kiemthu` (`.github/workflows/kiemthu.yml`, Python 3.12) chạy lệnh trên cho mỗi push vào `main` và mỗi pull request. Hiện hơn 830 test (72 file), chạy trong vài giây; không gọi Telegram, Redis, Fmarket hay AI thật.
 - `tests/harness.py` dựng bot chạy trong bộ nhớ: kho Redis giả (`h.STORE`), AI giả (`h.AI.replies`, `h.AI.photo`), đồng hồ (`h.CLOCK`, `h.at(...)`), tin gửi đi (`h.SENT`); gọi bot bằng `h.say(text)`, `h.press(data)`, `h.send_photo()`. Test nào thay `ai_client.chat` hay hàm mạng phải trả lại bằng `addCleanup`, nếu không các test khác vỡ.
 - `tests/test_kientruc.py` giữ luật 6 lớp; `tests/test_keys.py` cấm viết khóa Redis ngoài `repositories/keys.py`.
+- Bốn bộ test "đo chất lượng" không tốn lượt AI: `tests/test_dinh_tuyen.py` (126 ca định tuyến bằng luật, dữ liệu ở `tests/data/dinh_tuyen.py`: thêm một ca mỗi lần gặp tin bot xử sai), `tests/test_planner_fixtures.py` (phát lại 125 câu trả lời AI ghi sẵn qua cả `bot.respond`; thêm câu vào `questions.PLANNER` thì chạy `GHI_FIXTURE=1 python -m unittest tests.test_planner_fixtures`), `tests/test_planner_chi_doc.py` (planner không có đường ghi), `tests/test_ra_soat_planner.py` (các chỗ hở đã vá).
 - Khi tách/chuyển code: chạy bản mới và bản `main` cũ trên cùng đầu vào giả rồi so kết quả, lỗi in ra và các lệnh ghi Redis (phương pháp dùng suốt đợt refactor, chi tiết ở `plan.md`).
 
 ## Triển khai
@@ -87,7 +88,9 @@ python -m unittest discover -s tests -t . -v
 - Lời nhắn của lệnh `/tukhoa` cho từ khóa cài sẵn vẫn nhắc "canhbao.py" (file đã xóa); giữ nguyên chữ để không đổi hành vi, cần sửa riêng.
 - Gợi ý chạy bộ (`domain/bantin/weather.tips`) chọn lý do chặn theo thứ tự băm của `set`, nên khi hòa có thể đổi giữa các lần chạy (lỗi có từ trước).
 - Lỗi cũ chưa sửa: bộ đọc nợ nhận "ngày 5," có dấu phẩy sai (plan.md mục 4c).
+- Ca đã biết chưa xử vì cần quyết định nghiệp vụ (ghi ở `docs/ke-hoach-tro-ly.md`, mục PR 4.1): «thứ 7 này đi ăn 500k» ghi vào hôm nay, «25/12 mua quà» khi hôm nay 20/11 ghi vào năm trước, «Hùng trả 1tr» ghi chi, «cà phê 0.035tr» đọc thành 35tr.
+- Bộ đo AI thật chưa chạy lần nào (cần `GEMINI_BENCH_KEY`); `/nhanxet` và khám sức khỏe tài chính vẫn gửi AI dòng số liệu có tên (có từ trước planner, chưa che tên).
 
 ## Số liệu hiện tại
 
-Khoảng 16.000 dòng code và 6.000 dòng test: domain 3.185, repositories 675, infrastructure 701, services 3.488, presentation 2.089, interface 5.829, api 286.
+Khoảng 19.500 dòng code và 10.200 dòng test (02/12/2026): domain 4.332, repositories 839, infrastructure 788, services 4.196, presentation 2.349, interface 6.663, api 296.

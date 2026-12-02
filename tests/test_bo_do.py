@@ -96,7 +96,7 @@ class ChayVoiAIGia(unittest.TestCase):
 
     def test_page_chon_bo_do(self):
         self.assertIn("câu 0–", danhgia.page({"bo": ["pl"], "n": ["1"]}))
-        self.assertIn("/ 113", danhgia.page({"n": ["1"]}))
+        self.assertIn(f"/ {len(questions.CAU)}", danhgia.page({"n": ["1"]}))
 
 
 class KhoaDoRieng(unittest.TestCase):

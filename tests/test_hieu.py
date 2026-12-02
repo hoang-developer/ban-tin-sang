@@ -163,11 +163,12 @@ class BoDo(unittest.TestCase):
         self.assertEqual(danhgia.plan("mua 100 FPT giá 95")[0]["gia"], 95000)
         self.assertTrue(danhgia.score([{"viec": "co_phieu", "gia": 95}], danhgia.plan("mua 100 FPT giá 95")))
         self.assertFalse(danhgia.score([{"viec": "chi"}], [{"viec": "chi"}, {"viec": "thu"}]))  # thừa việc: sai
-        self.assertTrue(danhgia.score([{"viec": "tra_loi", "chua": ["271"]}],
-                                      [{"viec": "tra_loi", "cau": "Bạn còn nợ 271,2tr."}]))
-        h.AI.replies["tôi còn nợ bao nhiêu"] = {"viec": "tra_loi", "cau": "Bạn còn nợ 271,2tr", "man": "no"}
-        self.assertTrue(danhgia.score([{"viec": "tra_loi", "chua": ["271"]}], danhgia.plan("tôi còn nợ bao nhiêu")))
-        self.assertIn("Nợ còn 271,2tr", h.AI.calls[-1][0])  # đo bằng số liệu mẫu, không phải dữ liệu thật
+        self.assertEqual(danhgia.plan("tôi còn nợ bao nhiêu"), [{"viec": "planner"}])  # câu hỏi số liệu: bot hỏi planner, bộ đo không tốn lượt AI
+        self.assertEqual(danhgia.plan("tháng này ăn uống hết bao nhiêu"), [{"viec": "hoi"}])
+        h.AI.replies["lương về 19tr"] = {"viec": "thu", "tien": 19000000}
+        self.assertTrue(danhgia.score([{"viec": "thu", "tien": 19000000}], danhgia.plan("lương về 19tr")))
+        self.assertIn("bác Vân", h.AI.calls[-1][0])  # đo bằng ngữ cảnh mẫu, không phải dữ liệu thật
+        self.assertNotIn("SỐ LIỆU", h.AI.calls[-1][0])  # không kèm số liệu tài chính
 
 
 if __name__ == "__main__":
