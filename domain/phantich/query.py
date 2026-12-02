@@ -116,11 +116,18 @@ SPENDING_WORDS = re.compile(r"(?<!\w)(?:chi tieu|chi phi|khoan chi|da chi|da tie
                             r"chi gi|tieu gi|het bao|ton bao|ton het|ton nhieu|mua gi)(?!\w)")
 
 
+# Câu xin lời khuyên hay giả định ("có nên mua laptop không", "nếu mua xe 30tr thì còn bao nhiêu"): nhắc tên món nhưng không hỏi khoản đã chi,
+# tìm trong sổ chỉ ra "không có khoản nào khớp", trả lời sai. Để planner trả lời (có số liệu của người dùng).
+ADVICE = re.compile(r"(?<!\w)(?:co nen|nen khong|nen chua|duoc khong|duoc chua|co duoc|neu|gia su|gia nhu|thi con|thi sao|thi du)(?!\w)")
+
+
 def about_spending(question, day, cfg, learned):
     """Câu hỏi này nói về khoản chi/thu đã ghi trong sổ (có chữ chi/tiêu/tốn, tên nhóm, món đã học, hoặc hỏi thu nhập)?
     Câu hỏi khác ("bitcoin giá bao nhiêu hôm nay") không: trả bằng sổ chi tiêu là trả lời sai."""
     if SPENDING_WORDS.search(" ".join(plain(question).replace("?", " ").split())):
         return True
+    if ADVICE.search(" ".join(plain(question).replace("?", " ").split())):
+        return False
     spec = rule_spec(question, day, cfg, learned)
     return bool(spec["nhom"] or spec["tu_khoa"] or spec["thu"])
 

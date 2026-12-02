@@ -2,6 +2,8 @@
 không ghi gì, rồi so với việc mong đợi.
 
 - plan(text): bot sẽ làm những việc gì với câu này (danh sách việc), không ghi sổ, không gửi tin.
+- plan_planner(text, memory): lượt 1 của planner cho một câu (chỉ gọi AI chọn ý định và công cụ, không chạy công cụ, không ghi).
+- run_planner(tu, n, nhom): chấm một đoạn bộ questions.PLANNER (?danhgia=1&bo=pl).
 - run(tu, n, nhom): chấm một đoạn bộ câu (trang tình trạng: ?danhgia=1&tu=0&n=8). Dùng ngữ cảnh mẫu (DEMO_CONTEXT,
   DEMO_FACTS) và ngày cố định DAY, không dùng dữ liệu thật; AI thật (Gemini) nên giới hạn số lượt mỗi ngày.
 """
@@ -136,6 +138,46 @@ def score(expected, got):
     return not left
 
 
+def param_equal(want, got):
+    """Tham số công cụ đúng: chữ so bằng nhau sau khi bỏ dấu (khác `same`: "thang" không khớp "thang_truoc"), số so như `same`."""
+    if got is None:
+        return False
+    if isinstance(want, str):
+        return plain(want).strip() == plain(str(got)).strip()
+    return same("", want, got)
+
+
+def planner_matches(want, got):
+    """Lượt 1 đúng: cùng ý định (và kiểu trò chuyện nếu có), đúng cả bộ công cụ, tham số ghi trong mong đợi khớp."""
+    if want["y_dinh"] != got.get("y_dinh"):
+        return False
+    if "kieu" in want and want["kieu"] != got.get("kieu"):
+        return False
+    wanted, planned = list(want.get("cong_cu", [])), list(got.get("cong_cu", []))
+    if len(wanted) != len(planned):
+        return False
+    for name, params in wanted:
+        hit = next((p for p in planned if p["ten"] == name and all(param_equal(v, p["tham_so"].get(k)) for k, v in params.items())), None)
+        if hit is None:
+            return False
+        planned.remove(hit)
+    return True
+
+
+def plan_planner(text, memory=None, day=DAY):
+    """Kế hoạch lượt 1 AI trả cho câu `text` (memory: các nhãn lượt trước). Công cụ giữ cả tên lạ để đo; ném lỗi nếu AI lỗi hay JSON sai lược đồ."""
+    from domain.common.dates import WEEKDAYS
+    from domain.troly import planner as planner_rules
+    from services.troly import planner as planner_service, tools
+    system = planner_rules.system_plan(day, WEEKDAYS[day.weekday()], tools.catalog(), "\n".join(f"- {x}" for x in memory or []))
+    out, _ = ai_client.chat(system, text.strip()[:300], max_tokens=planner_service.PLAN_TOKENS, timeout=15, budget=25, use="ke_hoach")
+    parsed = planner_rules.read(ai_client.first_json(out))
+    if parsed is None:
+        raise RuntimeError(f"không đúng lược đồ: {out[:100]!r}")
+    parsed["cong_cu"] = [{**c, "tham_so": c["tham_so"]} for c in parsed["cong_cu"]]
+    return parsed
+
+
 def short(a):
     keep = {k: v for k, v in a.items() if not k.startswith("_")}
     if "cau" in keep:
@@ -169,6 +211,34 @@ def run(tu=0, n=8, nhom=None, budget=50):
     return "\n".join(lines)
 
 
+def run_planner(tu=0, n=8, nhom=None, budget=50):
+    """Chấm câu [tu, tu+n) của bộ planner (lọc theo nhóm nếu có): mỗi câu một dòng, dòng cuối là tổng. Mỗi câu một lượt AI."""
+    from interface.danhgia import questions as danhgia_cau
+    used = kho.command("INCR", keys.benchmark_usage(date.today()))
+    kho.command("EXPIRE", keys.benchmark_usage(date.today()), 2 * 86400)
+    if used > LIMIT:
+        return f"Hôm nay đã chạy {LIMIT} lượt đo, mai chạy tiếp."
+    rows = [c for c in danhgia_cau.PLANNER if not nhom or c[0] == nhom]
+    started = datetime.now()
+    lines, good, done = [], 0, 0
+    for case in rows[tu:tu + n]:
+        group, text, want = case[:3]
+        if (datetime.now() - started).total_seconds() > budget:
+            break
+        try:
+            got = plan_planner(text, case[3] if len(case) > 3 else None)
+        except Exception as e:
+            print(f"[lỗi] đo planner {text!r}: {e!r}", file=sys.stderr)
+            got = {"y_dinh": "loi", "cong_cu": [], "cau": str(e)[:100]}
+        ok = planner_matches(want, got)
+        good += ok
+        done += 1
+        tools = [f"{c['ten']}{c['tham_so']}" for c in got.get("cong_cu", [])]
+        lines.append(f"{'OK' if ok else 'SAI'}\t{group}\t{text}\t{got.get('y_dinh')} {got.get('kieu') if got.get('y_dinh') == 'tro_chuyen' else ''} {tools}")
+    lines.append(f"TONG\t{good}/{done}\tcâu {tu}–{tu + done - 1} / {len(rows)}")
+    return "\n".join(lines)
+
+
 def page(query):
     """?danhgia=1&tu=0&n=8[&nhom=chi] trên trang tình trạng bot chi tiêu."""
     def num(key, default):
@@ -177,4 +247,6 @@ def page(query):
         except ValueError:
             return default
     nhom = (query.get("nhom") or [None])[0]
-    return run(num("tu", 0), min(num("n", 8), 15), nhom if nhom and re.fullmatch(r"[a-z_]+", nhom) else None)
+    nhom = nhom if nhom and re.fullmatch(r"[a-z_]+", nhom) else None
+    runner = run_planner if (query.get("bo") or [""])[0] == "pl" else run
+    return runner(num("tu", 0), min(num("n", 8), 15), nhom)
