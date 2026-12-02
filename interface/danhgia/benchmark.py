@@ -7,6 +7,7 @@ không ghi gì, rồi so với việc mong đợi.
 - run(tu, n, nhom): chấm một đoạn bộ câu (trang tình trạng: ?danhgia=1&tu=0&n=8). Dùng ngữ cảnh mẫu (DEMO_CONTEXT,
   DEMO_FACTS) và ngày cố định DAY, không dùng dữ liệu thật; AI thật (Gemini) nên giới hạn số lượt mỗi ngày.
 """
+import json
 import re
 import sys
 from datetime import date, datetime
@@ -174,7 +175,7 @@ def plan_planner(text, memory=None, day=DAY):
     parsed = planner_rules.read(ai_client.first_json(out))
     if parsed is None:
         raise RuntimeError(f"không đúng lược đồ: {out[:100]!r}")
-    parsed["cong_cu"] = [{**c, "tham_so": c["tham_so"]} for c in parsed["cong_cu"]]
+    parsed["_raw"] = out.strip()  # câu AI trả nguyên văn, để ghi fixture
     return parsed
 
 
@@ -185,8 +186,19 @@ def short(a):
     return keep
 
 
+NO_BENCH_KEY = ("Chưa đặt biến GEMINI_BENCH_KEY (khóa Gemini của một dự án Google riêng cho bộ đo, xem README mục Đo bot hiểu câu): "
+                "bộ đo không chạy bằng khóa của bot để khỏi tốn hạn mức của bot đang chạy.")
+
+
 def run(tu=0, n=8, nhom=None, budget=50):
-    """Chấm câu [tu, tu+n) (lọc theo nhóm nếu có). Trả chữ: mỗi câu một dòng, dòng cuối là tổng."""
+    """Chấm câu [tu, tu+n) (lọc theo nhóm nếu có). Trả chữ: mỗi câu một dòng, dòng cuối là tổng. Gọi AI bằng khóa đo riêng (ai.bench)."""
+    if not ai_client.bench_key():
+        return NO_BENCH_KEY
+    with ai_client.bench():
+        return run_cases(tu, n, nhom, budget)
+
+
+def run_cases(tu, n, nhom, budget):
     from interface.danhgia import questions as danhgia_cau
     used = kho.command("INCR", keys.benchmark_usage(date.today()))
     kho.command("EXPIRE", keys.benchmark_usage(date.today()), 2 * 86400)
@@ -211,8 +223,17 @@ def run(tu=0, n=8, nhom=None, budget=50):
     return "\n".join(lines)
 
 
-def run_planner(tu=0, n=8, nhom=None, budget=50):
-    """Chấm câu [tu, tu+n) của bộ planner (lọc theo nhóm nếu có): mỗi câu một dòng, dòng cuối là tổng. Mỗi câu một lượt AI."""
+def run_planner(tu=0, n=8, nhom=None, budget=50, ghi=False):
+    """Chấm câu [tu, tu+n) của bộ planner (lọc theo nhóm nếu có): mỗi câu một dòng, dòng cuối là tổng. Mỗi câu một lượt AI, bằng khóa đo riêng.
+    ghi=True: thêm các dòng FIXTURE (JSON) để dán vào tests/data/planner_fixtures.json."""
+    if not ai_client.bench_key():
+        return NO_BENCH_KEY
+    with ai_client.bench():
+        return run_planner_cases(tu, n, nhom, budget, ghi)
+
+
+def run_planner_cases(tu, n, nhom, budget, ghi):
+    from interface.danhgia import fixtures
     from interface.danhgia import questions as danhgia_cau
     used = kho.command("INCR", keys.benchmark_usage(date.today()))
     kho.command("EXPIRE", keys.benchmark_usage(date.today()), 2 * 86400)
@@ -220,7 +241,7 @@ def run_planner(tu=0, n=8, nhom=None, budget=50):
         return f"Hôm nay đã chạy {LIMIT} lượt đo, mai chạy tiếp."
     rows = [c for c in danhgia_cau.PLANNER if not nhom or c[0] == nhom]
     started = datetime.now()
-    lines, good, done = [], 0, 0
+    lines, good, done, records = [], 0, 0, []
     for case in rows[tu:tu + n]:
         group, text, want = case[:3]
         if (datetime.now() - started).total_seconds() > budget:
@@ -230,13 +251,21 @@ def run_planner(tu=0, n=8, nhom=None, budget=50):
         except Exception as e:
             print(f"[lỗi] đo planner {text!r}: {e!r}", file=sys.stderr)
             got = {"y_dinh": "loi", "cong_cu": [], "cau": str(e)[:100]}
+        if ghi and got.get("_raw"):
+            records.append("FIXTURE\t" + json.dumps(fixtures.entry(case, got["_raw"]), ensure_ascii=False))
         ok = planner_matches(want, got)
         good += ok
         done += 1
         tools = [f"{c['ten']}{c['tham_so']}" for c in got.get("cong_cu", [])]
         lines.append(f"{'OK' if ok else 'SAI'}\t{group}\t{text}\t{got.get('y_dinh')} {got.get('kieu') if got.get('y_dinh') == 'tro_chuyen' else ''} {tools}")
     lines.append(f"TONG\t{good}/{done}\tcâu {tu}–{tu + done - 1} / {len(rows)}")
-    return "\n".join(lines)
+    return "\n".join(lines + records)
+
+
+def next_slice(bo, size, total):
+    """Lát kế tiếp khi xoay vòng: (vị trí bắt đầu, hàm ghi lại vị trí sau khi đo xong). Vị trí nhớ trong kho, hết bộ thì quay về đầu."""
+    start = int(kho.command("GET", keys.benchmark_cursor(bo)) or 0) % max(total, 1)
+    return start, lambda done: kho.command("SET", keys.benchmark_cursor(bo), (start + done) % max(total, 1))
 
 
 def page(query):
@@ -246,7 +275,17 @@ def page(query):
             return max(0, int((query.get(key) or [default])[0]))
         except ValueError:
             return default
+    from interface.danhgia import questions as danhgia_cau
     nhom = (query.get("nhom") or [None])[0]
     nhom = nhom if nhom and re.fullmatch(r"[a-z_]+", nhom) else None
-    runner = run_planner if (query.get("bo") or [""])[0] == "pl" else run
-    return runner(num("tu", 0), min(num("n", 8), 15), nhom)
+    planner = (query.get("bo") or [""])[0] == "pl"
+    pool = danhgia_cau.PLANNER if planner else danhgia_cau.CAU
+    total = len([c for c in pool if not nhom or c[0] == nhom])
+    n = min(num("n", 8), 15)
+    tu, remember = (next_slice("pl" if planner else "viec", n, total) if "xoay" in query else (num("tu", 0), None))
+    out = run_planner(tu, n, nhom, ghi="ghi" in query) if planner else run(tu, n, nhom)
+    if remember and out != NO_BENCH_KEY and not out.startswith("Hôm nay đã chạy"):
+        done = next((int(x.split("/")[1].split("\t")[0]) for x in out.splitlines() if x.startswith("TONG\t")), 0)
+        remember(done)
+        out += f"\nLát kế tiếp bắt đầu ở câu {(tu + done) % max(total, 1)}"
+    return out
