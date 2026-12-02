@@ -127,6 +127,8 @@ CASES = [
     ("ngoai", "mua laptop 20tr có nên không", "ngoai"),
     ("ngoai", "nếu mình mua laptop 20tr thì còn bao nhiêu", "ngoai"),
     ("ngoai", "hôm nay ăn gì nhỉ", "ngoai"),
+    ("ngoai", "quy tắc 50/30/20 là gì", "ngoai"),  # từng ghi 20k vào sổ vì có số
+    ("ngoai", "FPT là gì", "ngoai"),  # tên mã không phải món đã chi
     # ---- Cần AI hiểu mà AI không có: hỏi lại bằng nút, không đoán ---------------------------------------------------------
     ("ai_ban", "lương về 19tr", "ai_ban"),
     ("ai_ban", "nhận lương 19tr", "ai_ban"),

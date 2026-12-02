@@ -1,0 +1,755 @@
+{
+ "phien_ban": 1,
+ "ca": [
+  {
+   "khoa": "tháng này tiêu bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tháng này mình chi hết bao nhiêu rồi",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tổng chi tháng này",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tháng trước tiêu bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang_truoc\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tháng rồi mình xài hết bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang_truoc\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tuần này chi bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"tuan\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "hôm nay đã tiêu bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"ngay\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tháng 10 mình tiêu bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"2026-10\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tháng 9 chi tổng cộng bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"2026-09\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tháng này tiêu nhiều hơn hay ít hơn tháng trước",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}, {\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang_truoc\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "so sánh chi tiêu tháng này với tháng trước",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}, {\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang_truoc\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "mình có tiêu quá tay tháng này không",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "trung bình mỗi ngày mình tiêu bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tháng này có đi trả nợ nhiều không, chi hết bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tháng này ăn uống hết bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"ăn uống\", \"ky\": \"thang\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tháng trước đi lại tốn bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"đi lại\", \"ky\": \"thang_truoc\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tuần này đi chợ hết bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"đi chợ\", \"ky\": \"tuan\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "nhóm mua sắm tháng này",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"mua sắm\", \"ky\": \"thang\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "ăn uống chiếm bao nhiêu phần trăm chi tiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"ăn uống\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tháng này ăn uống nhiều hơn tháng trước không",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"ăn uống\", \"ky\": \"thang\"}}, {\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"ăn uống\", \"ky\": \"thang_truoc\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "giải trí tháng 10 hết bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"giải trí\", \"ky\": \"2026-10\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tiền nhà tháng này đã đóng chưa, hết bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"nhà cửa\", \"ky\": \"thang\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "ngân sách tháng này còn bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ngan_sach\", \"cong_cu\": [{\"ten\": \"tien_do_ngan_sach\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mình có vượt ngân sách không",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ngan_sach\", \"cong_cu\": [{\"ten\": \"tien_do_ngan_sach\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "nhóm nào sắp hết ngân sách",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ngan_sach\", \"cong_cu\": [{\"ten\": \"tien_do_ngan_sach\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "đã dùng bao nhiêu phần trăm ngân sách ăn uống",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ngan_sach\", \"cong_cu\": [{\"ten\": \"tien_do_ngan_sach\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "ngân sách và chi tiêu tháng này thế nào",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ngan_sach\", \"cong_cu\": [{\"ten\": \"tien_do_ngan_sach\", \"tham_so\": {}}, {\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "hôm nay còn được tiêu bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"moi_ngay_duoc_tieu\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mỗi ngày mình được tiêu bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"moi_ngay_duoc_tieu\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tính giúp mình hôm nay xài được tối đa bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"moi_ngay_duoc_tieu\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "kế hoạch chia lương kỳ này",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"ke_hoach_chia_luong\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "lương tháng này nên chia thế nào",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"ke_hoach_chia_luong\", \"tham_so\": {}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "sau khi trả nợ và để dành thì còn bao nhiêu tiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"ke_hoach_chia_luong\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tháng này mình dư được bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"ke_hoach_chia_luong\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "kế hoạch lương và mỗi ngày được tiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"ke_hoach_chia_luong\", \"tham_so\": {}}, {\"ten\": \"moi_ngay_duoc_tieu\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tôi còn nợ bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "còn nợ ai bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "bao giờ mình trả hết nợ",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mỗi tháng mình phải trả nợ bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "khoản nợ nào lãi cao nhất",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tổng nợ của mình là bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "nợ còn bao nhiêu và tài sản ròng của mình",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}, {\"ten\": \"tai_san\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "trả nợ xong thì lương còn dư bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}, {\"ten\": \"ke_hoach_chia_luong\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tôi có bao nhiêu tiền",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"tai_san\", \"cong_cu\": [{\"ten\": \"tai_san\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tài sản ròng của tôi",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"tai_san\", \"cong_cu\": [{\"ten\": \"tai_san\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mình đang có bao nhiêu vàng và cổ phiếu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"tai_san\", \"cong_cu\": [{\"ten\": \"tai_san\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tổng tài sản hiện tại",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"tai_san\", \"cong_cu\": [{\"ten\": \"tai_san\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tiền tiết kiệm của mình được bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"tai_san\", \"cong_cu\": [{\"ten\": \"tai_san\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mình giàu hay nghèo thế",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"tai_san\", \"cong_cu\": [{\"ten\": \"tai_san\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "quỹ dự phòng đủ chưa",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"du_phong\", \"cong_cu\": [{\"ten\": \"quy_du_phong\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "quỹ khẩn cấp của mình được mấy tháng chi tiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"du_phong\", \"cong_cu\": [{\"ten\": \"quy_du_phong\", \"tham_so\": {}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "bao giờ quỹ dự phòng đủ",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"du_phong\", \"cong_cu\": [{\"ten\": \"quy_du_phong\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mỗi tháng cần nạp bao nhiêu vào quỹ dự phòng",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"du_phong\", \"cong_cu\": [{\"ten\": \"quy_du_phong\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "quỹ đầu tư của mình lãi lỗ thế nào",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"dau_tu\", \"cong_cu\": [{\"ten\": \"dau_tu_quy\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tháng này nên mua quỹ bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"dau_tu\", \"cong_cu\": [{\"ten\": \"dau_tu_quy\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mình đã góp quỹ được bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"dau_tu\", \"cong_cu\": [{\"ten\": \"dau_tu_quy\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "đầu tư quỹ định kỳ đang lãi hay lỗ",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"dau_tu\", \"cong_cu\": [{\"ten\": \"dau_tu_quy\", \"tham_so\": {}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tình hình tài chính của mình thế nào",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"tai_san\", \"cong_cu\": [{\"ten\": \"tai_san\", \"tham_so\": {}}, {\"ten\": \"no\", \"tham_so\": {}}, {\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tổng quan tiền bạc tháng này",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}, {\"ten\": \"tai_san\", \"tham_so\": {}}, {\"ten\": \"no\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mình có đang tiết kiệm đủ không",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"ke_hoach_chia_luong\", \"tham_so\": {}}, {\"ten\": \"quy_du_phong\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mua điện thoại 10tr có ảnh hưởng gì tháng này không",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"moi_ngay_duoc_tieu\", \"tham_so\": {}}, {\"ten\": \"ke_hoach_chia_luong\", \"tham_so\": {}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "thang nay tieu bao nhieu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "toi con no bao nhieu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "quy du phong du chua",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"du_phong\", \"cong_cu\": [{\"ten\": \"quy_du_phong\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "hom nay con duoc tieu bao nhieu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"ke_hoach\", \"cong_cu\": [{\"ten\": \"moi_ngay_duoc_tieu\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tai san rong cua toi",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"tai_san\", \"cong_cu\": [{\"ten\": \"tai_san\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "thang truoc an uong het bao nhieu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"ăn uống\", \"ky\": \"thang_truoc\"}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "xin chao",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "lai suat kep la gi",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "chào bot",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "chào bạn",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "hello",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "cảm ơn bạn nhé",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "bạn làm được những gì",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "bạn là ai vậy",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "hướng dẫn mình dùng bot với",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "ok tuyệt vời",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "chúc bạn một ngày tốt lành",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "lãi suất kép là gì",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "ETF là gì",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "lạm phát là gì",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "quỹ dự phòng là gì, nên có bao nhiêu tháng",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "quỹ mở khác cổ phiếu chỗ nào",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "tài sản ròng nghĩa là gì",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "trả nợ lãi giảm dần là sao",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "đầu tư định kỳ DCA là gì",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "lãi suất tiết kiệm tính thế nào",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "quy tắc 50/30/20 là gì",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"khai_niem\", \"cau\": \"Đây là khái niệm tài chính chung, mình giải thích ngắn gọn để bạn tham khảo.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "giá bitcoin hôm nay",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "thời tiết hôm nay thế nào",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "cổ phiếu FPT hôm nay lên hay xuống",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "có tin gì mới không",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "nên mua cổ phiếu nào",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "ai thắng trận bóng tối qua",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "dịch giúp mình câu này sang tiếng Anh",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "viết cho mình bài thơ",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "giá vàng SJC bao nhiêu một lượng",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "hôm nay ăn gì",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ngoai_pham_vi\", \"chu_de\": \"chung\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "cái đó hết bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_lai\", \"chu_de\": \"chung\", \"hoi_lai\": \"Bạn muốn xem số liệu nào, trong kỳ nào?\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "còn bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_lai\", \"chu_de\": \"chung\", \"hoi_lai\": \"Bạn muốn xem số liệu nào, trong kỳ nào?\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "xem giúp mình",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_lai\", \"chu_de\": \"chung\", \"hoi_lai\": \"Bạn muốn xem số liệu nào, trong kỳ nào?\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tình hình sao rồi",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_lai\", \"chu_de\": \"chung\", \"hoi_lai\": \"Bạn muốn xem số liệu nào, trong kỳ nào?\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "so với lần trước thì sao",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_lai\", \"chu_de\": \"chung\", \"hoi_lai\": \"Bạn muốn xem số liệu nào, trong kỳ nào?\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "khoản đó của ai",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_lai\", \"chu_de\": \"chung\", \"hoi_lai\": \"Bạn muốn xem số liệu nào, trong kỳ nào?\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "bao nhiêu",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_lai\", \"chu_de\": \"chung\", \"hoi_lai\": \"Bạn muốn xem số liệu nào, trong kỳ nào?\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "tính giúp mình với",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_lai\", \"chu_de\": \"chung\", \"hoi_lai\": \"Bạn muốn xem số liệu nào, trong kỳ nào?\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "mua 2 chỉ vàng hết 27tr",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "nạp 2tr vào quỹ dự phòng",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "trả nợ chú Tư 5tr",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "gửi tiết kiệm VCB 50tr lãi 4,7% 6 tháng",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "chuyển 5tr từ VCB sang MoMo",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "đặt ngân sách ăn uống 3tr",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "vay anh Nam 10tr không lãi",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "xóa khoản vừa ghi",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "bán hết số vàng được 6tr8",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "mua 100 FPT giá 95",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"ghi_viec\", \"chu_de\": \"chung\"}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "còn tháng trước thì sao || hoi_so / chi_tieu: chi_theo_ky(ky=thang)",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang_truoc\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "thế còn tuần này || hoi_so / chi_tieu: chi_theo_ky(ky=thang)",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"tuan\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "còn nhóm đi lại thì sao || hoi_so / chi_tieu: chi_theo_nhom(nhom=ăn uống, ky=thang)",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"đi lại\", \"ky\": \"thang\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "vậy tháng trước || hoi_so / chi_tieu: chi_theo_nhom(nhom=ăn uống, ky=thang)",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_nhom\", \"tham_so\": {\"nhom\": \"ăn uống\", \"ky\": \"thang_truoc\"}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "khi nào trả xong || hoi_so / no: no",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"no\", \"cong_cu\": [{\"ten\": \"no\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "còn quỹ dự phòng thì sao || hoi_so / no: no",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"du_phong\", \"cong_cu\": [{\"ten\": \"quy_du_phong\", \"tham_so\": {}}]}",
+   "duong": "luat"
+  },
+  {
+   "khoa": "vậy còn bao nhiêu tiền || hoi_so / no: no",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"tai_san\", \"cong_cu\": [{\"ten\": \"tai_san\", \"tham_so\": {}}]}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "cảm ơn nhé || hoi_so / chi_tieu: chi_theo_ky(ky=thang)",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"tro_chuyen\", \"chu_de\": \"chung\", \"kieu\": \"xa_giao\", \"cau\": \"Chào bạn! Mình ghi chi tiêu, theo dõi nợ, tài sản và trả lời số liệu của bạn.\"}",
+   "duong": "plan"
+  },
+  {
+   "khoa": "so với tháng trước || hoi_so / chi_tieu: chi_theo_ky(ky=thang)",
+   "nguon": "tay",
+   "tra_loi": "{\"y_dinh\": \"hoi_so\", \"chu_de\": \"chi_tieu\", \"cong_cu\": [{\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang\"}}, {\"ten\": \"chi_theo_ky\", \"tham_so\": {\"ky\": \"thang_truoc\"}}]}",
+   "duong": "plan"
+  }
+ ]
+}
