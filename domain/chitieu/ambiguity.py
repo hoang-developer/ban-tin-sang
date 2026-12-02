@@ -5,7 +5,7 @@ import re
 from domain.common.text import plain
 
 BIG_ITEMS = re.compile(r"(?<!\w)(?:laptop|macbook|may tinh|dien thoai|iphone|ipad|tivi|tv|tu lanh|may giat|dieu hoa|"
-                       r"xe may|o to|oto|sofa|giuong|noi that|dat|nha|vang|nhan|may anh|man hinh)(?!\w)")
+                       r"xe may|o to|oto|sofa|giuong|noi that|dat|nha|vang|nhan|may anh|man hinh|hoc phi|dong hoc|tien phong|thue phong)(?!\w)")
 
 
 def big_purchase(note):

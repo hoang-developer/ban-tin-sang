@@ -117,7 +117,8 @@ Sau PR 1.5: **dừng 2–3 ngày** quan sát tin nhắn thật (`/chuaxep`, `/li
 
 ## 8. Giai đoạn 4: đo chất lượng (khoảng 1 phiên)
 
-- **PR 4.1:** mở rộng bộ 113 câu lên khoảng 300: xã giao, giả định, nối tiếp, không dấu, số mơ hồ, tin dán lại.
+- **PR 4.1 (xong):** bộ đo lên 362 câu: 113 câu hiểu việc cũ (AI), **125 câu lượt 1 của planner** (`interface/danhgia/questions.PLANNER`: chi theo kỳ/nhóm, ngân sách, kế hoạch, nợ, tài sản, quỹ, xã giao, khái niệm, ngoài phạm vi, hỏi lại, ghi việc, không dấu, nối tiếp có bối cảnh; chấm bằng `benchmark.planner_matches`, chạy `?danhgia=1&bo=pl`) và **124 ca định tuyến bằng luật** (`tests/data/dinh_tuyen.py`, chạy trong `tests/test_dinh_tuyen.py` khi AI giả báo bận, miễn phí mỗi lần test: chi thường không dấu, ngày, số mơ hồ, khoản lớn, số rất lớn, dự định, giả định, tin dán lại, thu, nhiều dòng, câu hỏi ngoài sổ, việc cần AI). Khi viết bộ ca tìm ra và vá 4 chỗ: số rất lớn gõ lúc AI bận (`unsure`) ghi một chạm, nay bấm hai lần (và có nút «Ghi là khoản thu» cho câu như «nhận lương 19tr» lúc AI bận); câu xin lời khuyên/giả định nhắc tên món («có nên mua laptop không») bị trả lời bằng tìm trong sổ «không có khoản nào khớp», nay chuyển cho planner (`query.ADVICE`); «đóng học 8», «học phí 12», «tiền phòng 3» ghi thành 8k, 12k, 3k, nay hỏi 8k, 80k hay 8tr (`ambiguity.BIG_ITEMS`).
+  Ca đã biết chưa xử, cố ý không đưa vào bộ ca vì chưa có quyết định: «thứ 7 này đi ăn 500k» (ghi vào hôm nay), «25/12 mua quà 2tr» khi hôm nay 20/11 (ghi vào 25/12 năm trước vì quá 30 ngày), «Hùng trả 1tr» (ghi chi, không biết là thu nợ), «cà phê 0.035tr» (đọc 35tr), «phở 50k, cà phê 35k» khi AI bận (hỏi một thẻ cho cả câu).
 - **PR 4.2:** AI ghi sẵn (`tests/data/planner_fixtures`): test chạy không tốn lượt Gemini.
 - **PR 4.3:** chạy thật theo lát nhỏ xoay vòng, khóa Gemini riêng, không đụng hạn mức của bot đang chạy.
 - **PR 4.4:** cập nhật `CLAUDE.md` (số test, hạn mức, luồng mới), `docs/luong-tin-nhan.md`, `README.md`.

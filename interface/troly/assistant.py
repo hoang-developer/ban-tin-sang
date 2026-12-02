@@ -1121,10 +1121,14 @@ def unsure(text, down=False):
     quoted = html.escape(text.strip()[:80])
     if parse_amount(text):
         cid = kho.command("INCR", keys.CARD_COUNTER)
-        common.put_card(cid, {"viec": "_chi", "cau": text.strip()[:300]})
+        day = chitieu_ctx.today()
+        held = risk.held_lines(text, day, lambda line: chitieu_ctx.parse_line(line, day))
+        kep = any(why_ == "kep" for _, _, why_ in held)  # số từ DOUBLE_LIMIT: bấm hai lần như mọi đường ghi khác (domain/chitieu/risk.py)
+        common.put_card(cid, {"viec": "_chi", "cau": text.strip()[:300], "kep": kep})
         return (f"🤔 {why}: «{quoted}»\nNếu là một khoản chi thì bấm nút dưới. Việc khác (chuyển tiền, tài sản, nợ…) "
                 "thì bấm ➕ Thêm hoặc nhắn lại rõ hơn.",
-                [[("💸 Ghi là khoản chi", f"y:chi:{cid}"), ("❌ Không ghi", f"y:huy:{cid}")],
+                [[("💸 Ghi là khoản chi", f"y:{'kep' if kep else 'chi'}:{cid}")] + ([] if kep else [("💰 Ghi là khoản thu", f"y:thu:{cid}")])
+                 + [("❌ Không ghi", f"y:huy:{cid}")],
                  [("➕ Thêm tài sản, nợ", "y:them"), chitieu_ctx.BACK]])
     return (f"🤔 {why}: «{quoted}»\nBạn cứ nhắn câu thường, ví dụ:\n{EXAMPLES}\nHoặc mở menu để bấm nút.",
             [[("➕ Thêm tài sản, nợ", "y:them"), ("🏠 Menu", "m:home")]])

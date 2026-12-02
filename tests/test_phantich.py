@@ -142,7 +142,8 @@ class NoiVeChiTieu(unittest.TestCase):
 
     def test_cau_hoi_viec_khac(self):
         for q in ("bitcoin giá bao nhiêu", "bitcoin hôm nay giá bao nhiêu", "lãi suất ngân hàng bao nhiêu?",
-                  "thời tiết hôm nay thế nào", "tháng này thế nào?", "mai có mưa không"):
+                  "thời tiết hôm nay thế nào", "tháng này thế nào?", "mai có mưa không",
+                  "có nên mua laptop không", "mua laptop 20tr được không", "nếu mình mua laptop 20tr thì còn bao nhiêu"):
             self.assertFalse(query.about_spending(q, self.DAY, {}, {}), q)  # khoảng ngày một mình chưa đủ
 
 
