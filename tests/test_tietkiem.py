@@ -1,6 +1,6 @@
 """Tiết kiệm từ khi dùng bot: luật thuần của domain, mốc thành tích, và service qua kho giả."""
 import unittest
-from datetime import date
+from datetime import date, timedelta
 
 from tests import harness as h
 
@@ -72,6 +72,19 @@ class Domain(unittest.TestCase):
         self.assertEqual((p.base, p.measuring, p.auto), (round(first14), False, True))
         self.assertEqual(p.saved, sum(round(first14) - small[D(2026, 11, d)] for d in range(1, 21)))
 
+    def test_doan_so_voi_moc_bo_14_ngay_do_moc(self):
+        cfg = with_defaults({"bat_dau": "2026-11-04"})
+        small = {D(2026, 11, 4) + timedelta(days=i): 215_000 if i < 14 else 179_000 for i in range(30)}
+        today = D(2026, 12, 4)
+        p = build_progress(cfg, today, small, set(small), {})
+        self.assertEqual((p.base, p.cmp_from, p.cmp_days, p.cmp_saved), (215_000, D(2026, 11, 18), 16, 16 * 36_000))
+        self.assertEqual(p.saved, p.cmp_saved)  # 14 ngày đo mốc cộng lại bằng 0
+        manual = build_progress(with_defaults({"moc": 200_000, "moc_tay": True, "bat_dau": "2026-11-04"}), today, small, set(small), {})
+        self.assertEqual((manual.cmp_from, manual.cmp_days), (D(2026, 11, 4), 30))  # mốc tự đặt: so từ ngày bắt đầu
+        exact = build_progress(cfg, D(2026, 11, 18), {D(2026, 11, 4) + timedelta(days=i): 100_000 for i in range(14)}, set(), {},
+                               counted={D(2026, 11, 4) + timedelta(days=i) for i in range(14)})
+        self.assertEqual((exact.base, exact.cmp_days, exact.cmp_from), (100_000, 0, None))  # vừa đủ 14 ngày: chưa có ngày nào để so
+
     def test_moc_tu_dat_thang_do(self):
         cfg = with_defaults({"moc": 250_000, "moc_tay": True, "bat_dau": "2026-11-01"})
         p = build_progress(cfg, D(2026, 11, 5), {D(2026, 11, 1): 100_000}, {D(2026, 11, 1)}, {})
@@ -111,6 +124,24 @@ class Service(unittest.TestCase):
         first = service.claim_milestones(p)
         self.assertEqual(first.streak, [7])
         self.assertEqual(service.claim_milestones(p), Milestones())  # báo rồi: không báo lại
+
+    def test_tin_ghi_chi_chi_hien_cau_so_voi_o_lan_ghi_dau_tien_trong_ngay(self):
+        for d in range(1, 31):  # 30 ngày ghi: 14 ngày đầu 100k mỗi ngày, sau đó 60k
+            h.at(2026, 11, d, 9)
+            h.say("phở 100k" if d <= 14 else "phở 60k")
+        h.at(2026, 12, 1, 9)
+        first, _ = h.say("cà phê 35k")
+        self.assertIn("Từ 15/11, mỗi ngày bạn chi lặt vặt ít hơn thường lệ ~40k (thường lệ 100k/ngày) → tổng ít hơn ~640k", first)
+        self.assertIn("🔥 31 ngày · hôm nay đã chi lặt vặt 35k", first)
+        h.at(2026, 12, 1, 12)
+        second, _ = h.say("trưa bún 45k")
+        self.assertNotIn("thường lệ", second)  # lần ghi thứ hai trong ngày: bỏ câu so sánh
+        self.assertIn("🔥 31 ngày · hôm nay đã chi lặt vặt 80k", second)
+        h.at(2026, 12, 2, 9)
+        self.assertIn("thường lệ", h.say("sáng phở 50k")[0])  # sang ngày mới: lại hiện ở lần ghi đầu tiên
+        h.at(2026, 12, 2, 20)
+        backdated, _ = h.say("hôm qua ăn tối 70k")  # ghi bù tính là lần ghi thứ hai của ngày (theo lúc ghi)
+        self.assertNotIn("thường lệ", backdated)
 
     def test_dau_ngay_khong_tieu(self):
         h.at(2026, 11, 8, 9)
@@ -186,6 +217,29 @@ class Presentation(unittest.TestCase):
         four_days = build_progress(with_defaults({"moc": 1_000_000, "moc_tay": True, "bat_dau": "2026-11-01"}), D(2026, 11, 5),
                                    {}, {D(2026, 11, d) for d in (1, 2, 3, 4)}, {})  # bớt đủ mốc, không chi gì: 4tr
         self.assertEqual(reached_saved_marks(four_days), [1_000_000])
+
+    def test_cau_so_voi_thuong_le(self):
+        def progress(cmp_saved, days=16):
+            p = build_progress(with_defaults({"moc": 215_000, "moc_tay": True, "bat_dau": "2026-11-18"}), D(2026, 12, 4), {}, set(), {})
+            p.cmp_from, p.cmp_days, p.cmp_saved = D(2026, 11, 18), days, cmp_saved
+            return p
+        self.assertEqual(pview.compare_line(progress(576_000)),
+                         "💚 Từ 18/11, mỗi ngày bạn chi lặt vặt ít hơn thường lệ ~36k (thường lệ 215k/ngày) → tổng ít hơn ~576k")
+        self.assertEqual(pview.compare_line(progress(-160_000)),
+                         "💚 Từ 18/11, mỗi ngày bạn chi lặt vặt nhiều hơn thường lệ ~10k (thường lệ 215k/ngày) → tổng nhiều hơn ~160k")
+        self.assertIn("ngang thường lệ", pview.compare_line(progress(8_000)))
+        self.assertIsNone(pview.compare_line(progress(0, days=0)))
+
+    def test_cau_so_voi_chi_o_lan_ghi_dau_tien(self):
+        p = build_progress(with_defaults({"moc": 215_000, "moc_tay": True, "bat_dau": "2026-11-18"}), D(2026, 12, 4), {D(2026, 12, 4): 13_000},
+                           {D(2026, 12, 4)}, {})
+        p.cmp_from, p.cmp_days, p.cmp_saved = D(2026, 11, 18), 16, 576_000
+        first = pview.after_record_lines(p, Milestones(), first=True)
+        later = pview.after_record_lines(p, Milestones(), first=False)
+        self.assertEqual(first[0], "🔥 1 ngày · hôm nay đã chi lặt vặt 13k")
+        self.assertEqual(later, first[:1])
+        self.assertEqual(len(first), 2)
+        self.assertNotIn("đã bớt", "\n".join(first))  # không còn «từ dd/mm đã bớt» trong tin ghi chi
 
     def test_ghi_chu_so_tien(self):
         self.assertEqual(pview.saved_text(289_000), "đã bớt ~289k")

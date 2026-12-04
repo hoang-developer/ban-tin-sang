@@ -106,6 +106,18 @@ def summary(today, cfg=None):
     return p
 
 
+def first_record_today(entries, day):
+    """Các khoản vừa ghi là lần ghi đầu tiên trong ngày (tính theo lúc ghi, kể cả khoản ghi bù cho ngày khác)? Chỉ nhìn sổ tháng
+    này và tháng trước (ghi bù lùi tối đa vài ngày)."""
+    fresh = {e["id"] for e in entries}
+    today = day.isoformat()
+    for ym in {day.strftime("%Y-%m"), (day.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")}:
+        for e in ledger_repo.load(ym):
+            if e["id"] not in fresh and e["nhom"] not in NOT_SPEND and (e.get("luc") or "")[:10] == today:
+                return False
+    return True
+
+
 def claim_milestones(p):
     """Các mốc vừa đạt lần đầu (đã đánh dấu để không báo lại)."""
     return Milestones(streak=[n for n in rules.reached_streak_marks(p) if progress_repo.claim_streak_mark(n)],

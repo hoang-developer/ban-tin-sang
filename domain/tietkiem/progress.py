@@ -90,6 +90,9 @@ class Progress:
     base_left: int = 0  # số ngày tính được còn thiếu để đo xong mốc (0 khi đã có mốc)
     auto: bool = True  # mốc do bot đo (False: bạn tự đặt)
     logged_days: int = 0  # số ngày có ghi (kể cả ngày chỉ có khoản lớn) đã qua
+    cmp_from: date | None = None  # ngày đầu của đoạn so với mốc: sau BASE_DAYS ngày dùng để đo mốc (mốc tự đặt: từ ngày bắt đầu)
+    cmp_days: int = 0  # số ngày tính được trong đoạn so với mốc (đã qua, không tính hôm nay)
+    cmp_saved: float = 0  # tổng (mốc − chi lặt vặt) của các ngày trong đoạn đó (âm: chi hơn mốc)
 
     @property
     def measuring(self):
@@ -122,6 +125,7 @@ def build_progress(cfg, today, small, logged, real, counted=None):
     elapsed = max(0, (today - start).days)  # số ngày đã qua (không tính hôm nay)
     current, best = streaks(logged, today)
     spent_past = sum(small.get(d, 0) for d in past)
+    compared = (past[BASE_DAYS:] if auto else past) if base else []  # 14 ngày đo mốc cộng lại ≈ 0 theo cách tính: không so
     weeks = []
     for i in range(4):  # 4 tuần gần nhất (thứ Hai–Chủ nhật), chỉ ngày đã qua và tính được
         monday = today - timedelta(days=today.weekday() + 7 * i)
@@ -135,7 +139,9 @@ def build_progress(cfg, today, small, logged, real, counted=None):
         today_logged=today in logged, yesterday_logged=today - timedelta(days=1) in logged,
         streak=current, best=best, real=real, weeks=weeks,
         movable=0, cfg=cfg, base_left=0 if base else BASE_DAYS - len(past), auto=auto,
-        logged_days=sum(1 for d in logged if d < today))
+        logged_days=sum(1 for d in logged if d < today),
+        cmp_from=compared[0] if compared else None, cmp_days=len(compared),
+        cmp_saved=sum(base - small.get(d, 0) for d in compared))
 
 
 def week_part(base, small, counted, monday, today):

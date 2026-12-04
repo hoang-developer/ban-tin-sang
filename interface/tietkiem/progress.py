@@ -17,9 +17,9 @@ def view(day):
 
 
 def after_record(entries, day, brief=False):
-    """Dòng thêm dưới tin "Đã ghi" (chuỗi ngày, hôm nay so với mốc, đã bớt, chúc mừng mốc); [] nếu chưa cần."""
+    """Dòng thêm dưới tin "Đã ghi" (chuỗi ngày, chi lặt vặt hôm nay, chúc mừng mốc; so với thường lệ chỉ ở lần ghi đầu tiên của ngày); [] nếu chưa cần."""
     result = service.after_record(entries, day)
-    return pview.after_record_lines(result[0], result[1], brief) if result else []
+    return pview.after_record_lines(result[0], result[1], brief, first=service.first_record_today(entries, day)) if result else []
 
 
 def home_line(day):
