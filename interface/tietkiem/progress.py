@@ -1,7 +1,6 @@
 """Tiết kiệm từ khi dùng bot: lệnh /tietkiem, nút tk:, tin nhắc 21h. Đọc lệnh, gọi service, nhờ presentation dựng tin."""
 from datetime import timedelta
 
-from domain.common.money import parse_amount
 from domain.common.text import plain
 from interface.chitieu import context as chitieu_ctx
 from interface import common
@@ -17,7 +16,7 @@ def view(day):
 
 
 def after_record(entries, day, brief=False):
-    """Dòng thêm dưới tin "Đã ghi" (chuỗi ngày, chi lặt vặt hôm nay, chúc mừng mốc; so với thường lệ chỉ ở lần ghi đầu tiên của ngày); [] nếu chưa cần."""
+    """Dòng thêm dưới tin "Đã ghi" (chuỗi ngày, chi lặt vặt hôm nay, chúc mừng mốc; so với tháng trước chỉ ở lần ghi đầu tiên của ngày); [] nếu chưa cần."""
     result = service.after_record(entries, day)
     return pview.after_record_lines(result[0], result[1], brief, first=service.first_record_today(entries, day)) if result else []
 
@@ -54,15 +53,8 @@ def tietkiem(args):
     if word in ("khongtieu", "khong"):
         target = day - timedelta(days=1) if "qua" in plain(rest) else day
         return mark_no_spend(target.isoformat(), day)
-    if word == "moc":
-        if plain(rest) in ("tudo", "tu do", "auto"):
-            service.set_base(None)  # về tự đo từ 14 ngày đầu của bạn
-            return view(day)
-        found = parse_amount(rest)
-        if not found or not 10_000 <= found[0] <= 10_000_000:
-            return "Mốc chi lặt vặt mỗi ngày, ví dụ: /tietkiem moc 300k (về tự đo: /tietkiem moc tudo)"
-        service.set_base(found[0])
-        return view(day)
+    if word == "moc":  # lệnh của bản cũ (mốc cố định): nay so từng tháng
+        return pview.MOC_GONE
     if word == "batdau":
         when, _ = chitieu_ctx.parse_date(rest, day)
         if when > day:

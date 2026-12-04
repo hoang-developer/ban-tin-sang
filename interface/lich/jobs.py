@@ -295,7 +295,7 @@ def expense_summary(now, job, kind, title):
     if count:
         try:
             from interface.tietkiem import progress as tietkiem
-            saved = tietkiem.period_line(kind, now.date())  # đã bớt trong kỳ và từ khi dùng bot
+            saved = tietkiem.period_line(kind, now.date())  # chi lặt vặt của tuần và so tháng này với tháng trước
             if saved:
                 text += "\n" + saved
         except Exception as e:

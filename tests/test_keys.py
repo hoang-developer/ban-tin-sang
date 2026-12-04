@@ -31,7 +31,7 @@ GOLDEN = {  # chép từ main trước khi refactor
     keys.fund_nav("VMEEF"): "chitieu:dautu:nav:VMEEF",
     keys.fund_info("VMEEF"): "chitieu:dautu:thongtin:VMEEF",
     keys.savings_streak_milestone(7): "chitieu:tietkiem:moc:chuoi:7",
-    keys.savings_saved_milestone(1000000): "chitieu:tietkiem:moc:bot:1000000",
+    keys.savings_month_win("2026-12"): "chitieu:tietkiem:thang:2026-12",
     keys.reconcile_reminder("2026-11"): "chitieu:doichieu:nhac:2026-11",
     keys.alert_rise("SSI"): "chitieu:canhbao:tang:SSI",
     keys.alert_budget("an", "2026-11"): "chitieu:canhbao:ngansach:an:2026-11",

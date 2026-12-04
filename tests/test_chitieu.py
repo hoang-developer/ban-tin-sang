@@ -18,12 +18,13 @@ class ChiTieu(unittest.TestCase):
         self.assertEqual(sorted(e["tien"] for e in entries), [45_000, 80_000, 19_000_000])
         self.assertEqual(sum(e["nhom"] == "thu" for e in entries), 1)
 
-    def test_chuoi_ngay_ghi_va_so_da_bot(self):
+    def test_chuoi_ngay_ghi_chua_co_thang_truoc_de_so(self):
         h.at(2026, 11, 4, 12)
         h.say("cà phê 35k\ncơm trưa 50k")
         h.at(2026, 11, 5, 12)
         text, _ = h.say("cơm trưa 45k")
-        self.assertIn("🔥 2 ngày · đang đo mốc chi lặt vặt, còn 13 ngày", text)  # chưa có mốc thì chưa có số "đã bớt"
+        self.assertIn("🔥 2 ngày · hôm nay đã chi lặt vặt 45k", text)
+        self.assertNotIn("Tháng này", text)  # chưa có tháng trước để so: chỉ có chuỗi ngày
         h.at(2026, 11, 6, 21, 5)
         reply = tietkiem.reminder(h.CLOCK["now"].date())
         self.assertIn("Hôm nay chưa ghi khoản chi nào", reply[0])

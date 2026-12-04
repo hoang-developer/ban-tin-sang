@@ -4,9 +4,10 @@ from datetime import date, timedelta
 
 from tests import harness as h
 
-from domain.tietkiem.progress import (BASE_DAYS, Milestones, build_progress, collect_days, is_debt, reached_saved_marks,
+from domain.tietkiem.progress import (MIN_PREV_DAYS, Milestones, build_progress, collect_days, is_debt, month_win,
                                       reached_streak_marks, streaks, week_part, with_defaults)
 from presentation.tietkiem import progress as pview
+from repositories import keys
 from repositories.tietkiem import progress as progress_repo
 from services.tietkiem import progress as service
 
@@ -20,13 +21,14 @@ def entry(day, tien, nhom="an", **extra):
 class Domain(unittest.TestCase):
     def test_cau_hinh_mac_dinh_va_gia_tri_da_luu_de_len(self):
         cfg = with_defaults(None)
-        self.assertEqual((cfg["moc"], cfg["bat_dau"], cfg["moc_tay"]), (None, None, False))  # không còn mốc/ngày của riêng ai
-        cfg = with_defaults({"moc": 300_000, "moc_tay": True, "nhac": False})
-        self.assertEqual((cfg["moc"], cfg["nhac"], cfg["bat_dau"], cfg["khong_tieu"]), (300_000, False, None, []))
+        self.assertEqual((cfg["bat_dau"], cfg["nhac"], cfg["khong_tieu"]), (None, True, []))  # không còn mốc/ngày của riêng ai
+        self.assertEqual(with_defaults({"nhac": False})["nhac"], False)
 
-    def test_moc_luu_tu_ban_cu_khong_con_hieu_luc(self):
-        self.assertIsNone(with_defaults({"moc": 323_700, "bat_dau": "2026-11-04"})["moc"])  # mặc định cũ của một người
-        self.assertEqual(with_defaults({"moc": 323_700, "bat_dau": "2026-11-04"})["bat_dau"], "2026-11-04")
+    def test_moc_cu_bi_bo_ngay_bat_dau_da_luu_van_giu(self):
+        cfg = with_defaults({"moc": 323_700, "moc_tay": True, "bat_dau": "2026-11-04"})
+        self.assertNotIn("moc", cfg)
+        self.assertNotIn("moc_tay", cfg)
+        self.assertEqual(cfg["bat_dau"], "2026-11-04")
 
     def test_khoan_tra_no_khong_tinh_chi_lat_vat(self):
         self.assertTrue(is_debt(entry("2026-11-05", 5, no=True), None))
@@ -51,62 +53,68 @@ class Domain(unittest.TestCase):
         self.assertEqual(streaks(logged, D(2026, 11, 10)), (0, 4))
         self.assertEqual(streaks(set(), D(2026, 11, 10)), (0, 0))
 
+    def days(self, first, count, amount):
+        return {first + timedelta(days=i): amount for i in range(count)}
+
     def test_tien_do(self):
-        cfg = with_defaults({"moc": 300_000, "moc_tay": True, "bat_dau": "2026-11-01"})
+        cfg = with_defaults({"bat_dau": "2026-11-01"})
         small = {D(2026, 11, 1): 100_000, D(2026, 11, 2): 400_000, D(2026, 11, 3): 300_000}
         logged = {D(2026, 11, 1), D(2026, 11, 2), D(2026, 11, 3), D(2026, 11, 4)}
         p = build_progress(cfg, D(2026, 11, 4), small, logged, {"duphong": 0, "dautu": 0, "tra_no": 0})
-        self.assertEqual((p.saved, p.days, p.elapsed, p.streak, p.best), (100_000, 3, 3, 4, 4))
-        self.assertEqual((p.avg, p.spent_today, p.today_logged, p.measuring), (800_000 / 3, 0, True, False))
+        self.assertEqual((p.days, p.elapsed, p.streak, p.best), (3, 3, 4, 4))
+        self.assertEqual((p.avg, p.spent_today, p.today_logged), (800_000 / 3, 0, True))
         self.assertEqual(p.weeks, [(D(2026, 11, 2), 350_000, 2), (D(2026, 10, 26), 100_000, 1)])  # tuần này: ngày 2, 3; tuần trước: ngày 1
 
-    def test_do_moc_tu_14_ngay_dau_cua_chinh_ban(self):
-        cfg = with_defaults({"bat_dau": "2026-11-01"})
-        small = {D(2026, 11, d): 100_000 + d * 1_000 for d in range(1, 31)}  # mỗi ngày một ít khác nhau
-        few = {D(2026, 11, d) for d in range(1, 10)}
-        p = build_progress(cfg, D(2026, 11, 10), small, few, {})
-        self.assertEqual((p.base, p.measuring, p.base_left, p.saved, p.month_saved), (None, True, BASE_DAYS - 9, 0, 0))
-        days = {D(2026, 11, d) for d in range(1, 21)}
-        p = build_progress(cfg, D(2026, 11, 21), small, days, {})
-        first14 = sum(100_000 + d * 1_000 for d in range(1, 15)) / 14
-        self.assertEqual((p.base, p.measuring, p.auto), (round(first14), False, True))
-        self.assertEqual(p.saved, sum(round(first14) - small[D(2026, 11, d)] for d in range(1, 21)))
+    def test_so_tung_thang_tb_moi_ngay_tinh_duoc(self):
+        small = {**self.days(D(2026, 11, 4), 27, 215_000), **self.days(D(2026, 12, 1), 3, 180_000), D(2026, 12, 4): 13_000}
+        p = build_progress(with_defaults({"bat_dau": "2026-11-04"}), D(2026, 12, 4), small, set(small), {})
+        self.assertEqual((p.prev_month, p.prev_days, p.prev_avg), (D(2026, 11, 1), 27, 215_000))
+        self.assertEqual((p.this_from, p.this_days, p.this_avg), (D(2026, 12, 1), 3, 180_000))  # hôm nay chưa hết ngày: chưa tính
+        self.assertEqual((p.measuring, p.comparable, p.diff), (False, True, 35_000))
+        self.assertFalse(month_win(p))  # mới 3 ngày: chưa đủ để mừng
+        small.update(self.days(D(2026, 12, 4), 5, 180_000))
+        again = build_progress(with_defaults({"bat_dau": "2026-11-04"}), D(2026, 12, 9), small, set(small), {})
+        self.assertEqual((again.this_days, month_win(again)), (8, True))
 
-    def test_doan_so_voi_moc_bo_14_ngay_do_moc(self):
-        cfg = with_defaults({"bat_dau": "2026-11-04"})
-        small = {D(2026, 11, 4) + timedelta(days=i): 215_000 if i < 14 else 179_000 for i in range(30)}
-        today = D(2026, 12, 4)
-        p = build_progress(cfg, today, small, set(small), {})
-        self.assertEqual((p.base, p.cmp_from, p.cmp_days, p.cmp_saved), (215_000, D(2026, 11, 18), 16, 16 * 36_000))
-        self.assertEqual(p.saved, p.cmp_saved)  # 14 ngày đo mốc cộng lại bằng 0
-        manual = build_progress(with_defaults({"moc": 200_000, "moc_tay": True, "bat_dau": "2026-11-04"}), today, small, set(small), {})
-        self.assertEqual((manual.cmp_from, manual.cmp_days), (D(2026, 11, 4), 30))  # mốc tự đặt: so từ ngày bắt đầu
-        exact = build_progress(cfg, D(2026, 11, 18), {D(2026, 11, 4) + timedelta(days=i): 100_000 for i in range(14)}, set(), {},
-                               counted={D(2026, 11, 4) + timedelta(days=i) for i in range(14)})
-        self.assertEqual((exact.base, exact.cmp_days, exact.cmp_from), (100_000, 0, None))  # vừa đủ 14 ngày: chưa có ngày nào để so
+    def test_chua_co_thang_truoc_hoac_it_ngay_thi_chua_so(self):
+        cfg = with_defaults({"bat_dau": "2026-11-20"})
+        first_month = self.days(D(2026, 11, 20), 9, 100_000)  # tháng đầu: chưa có tháng trước
+        p = build_progress(cfg, D(2026, 11, 29), first_month, set(first_month), {})
+        self.assertEqual((p.prev_days, p.measuring, p.comparable, p.diff), (0, True, False, None))
+        few = {**self.days(D(2026, 11, 25), MIN_PREV_DAYS - 1, 100_000), **self.days(D(2026, 12, 1), 5, 80_000)}
+        p = build_progress(with_defaults({"bat_dau": "2026-11-25"}), D(2026, 12, 6), few, set(few), {})
+        self.assertEqual((p.prev_days, p.measuring), (MIN_PREV_DAYS - 1, True))  # tháng trước 6 ngày: chưa đủ làm gốc
+        enough = {**self.days(D(2026, 11, 24), MIN_PREV_DAYS, 100_000), **self.days(D(2026, 12, 1), 2, 80_000)}
+        p = build_progress(with_defaults({"bat_dau": "2026-11-24"}), D(2026, 12, 3), enough, set(enough), {})
+        self.assertEqual((p.measuring, p.this_days, p.comparable), (False, 2, False))  # tháng này mới 2 ngày: chưa so
 
-    def test_moc_tu_dat_thang_do(self):
-        cfg = with_defaults({"moc": 250_000, "moc_tay": True, "bat_dau": "2026-11-01"})
-        p = build_progress(cfg, D(2026, 11, 5), {D(2026, 11, 1): 100_000}, {D(2026, 11, 1)}, {})
-        self.assertEqual((p.base, p.auto, p.saved), (250_000, False, 150_000))
+    def test_chi_nhieu_hon_thang_truoc_khong_mung(self):
+        small = {**self.days(D(2026, 11, 1), 30, 100_000), **self.days(D(2026, 12, 1), 8, 130_000)}
+        p = build_progress(with_defaults({"bat_dau": "2026-11-01"}), D(2026, 12, 9), small, set(small), {})
+        self.assertEqual((p.diff, month_win(p)), (-30_000, False))
 
-    def test_ngay_chi_co_khoan_lon_khong_cong_moc(self):
-        cfg = with_defaults({"moc": 300_000, "moc_tay": True, "bat_dau": "2026-11-01"})
-        logged = {D(2026, 11, 1), D(2026, 11, 2)}
-        p = build_progress(cfg, D(2026, 11, 5), {D(2026, 11, 1): 100_000}, logged, {}, counted={D(2026, 11, 1)})
-        self.assertEqual((p.saved, p.days, p.logged_days, p.streak), (200_000, 1, 2, 0))  # ngày 2 giữ chuỗi nhưng không cộng
+    def test_dau_nam_so_voi_thang_12(self):
+        small = {**self.days(D(2026, 12, 1), 31, 100_000), **self.days(D(2027, 1, 1), 8, 90_000)}
+        p = build_progress(with_defaults({"bat_dau": "2026-12-01"}), D(2027, 1, 9), small, set(small), {})
+        self.assertEqual((p.prev_month, p.prev_days, p.this_days, p.diff), (D(2026, 12, 1), 31, 8, 10_000))
 
-    def test_hom_nay_chua_het_ngay_nen_chua_cong(self):
-        cfg = with_defaults({"moc": 300_000, "moc_tay": True, "bat_dau": "2026-11-04"})
-        p = build_progress(cfg, D(2026, 11, 4), {D(2026, 11, 4): 50_000}, {D(2026, 11, 4)}, {})
-        self.assertEqual((p.saved, p.days, p.spent_today), (0, 0, 50_000))
+    def test_ngay_chi_co_khoan_lon_khong_tinh_vao_trung_binh(self):
+        small = self.days(D(2026, 11, 1), 10, 100_000)
+        logged = set(small) | {D(2026, 11, 11)}  # ngày 11 chỉ có khoản lớn: giữ chuỗi nhưng không tính
+        p = build_progress(with_defaults({"bat_dau": "2026-11-01"}), D(2026, 11, 15), small, logged, {}, counted=set(small))
+        self.assertEqual((p.days, p.logged_days, p.this_days, p.this_avg), (10, 11, 10, 100_000))
 
-    def test_tuan_va_moc(self):
+    def test_hom_nay_chua_het_ngay_nen_chua_tinh(self):
+        p = build_progress(with_defaults({"bat_dau": "2026-11-04"}), D(2026, 11, 4), {D(2026, 11, 4): 50_000}, {D(2026, 11, 4)}, {})
+        self.assertEqual((p.days, p.this_days, p.spent_today), (0, 0, 50_000))
+
+    def test_tuan(self):
         small = {D(2026, 11, 9): 100_000, D(2026, 11, 10): 500_000}
-        self.assertEqual(week_part(300_000, small, {D(2026, 11, 8), D(2026, 11, 9), D(2026, 11, 10)}, D(2026, 11, 9), D(2026, 11, 10)),
-                         (2, (300_000 - 100_000) + (300_000 - 500_000)))  # ngày 9 bớt 200k, ngày 10 chi hơn 200k; ngày 8 ngoài tuần
+        self.assertEqual(week_part(small, {D(2026, 11, 8), D(2026, 11, 9), D(2026, 11, 10)}, D(2026, 11, 9), D(2026, 11, 10)),
+                         (2, 300_000))  # ngày 9 và 10 trong tuần, ngày 8 ngoài tuần
+        self.assertEqual(week_part({}, set(), D(2026, 11, 9), D(2026, 11, 10)), (0, None))
         week = {D(2026, 11, d) for d in range(1, 8)}  # chuỗi 7 ngày liên tiếp tới 07/11, hôm nay 07/11
-        p = build_progress(with_defaults({"moc": 100, "moc_tay": True, "bat_dau": "2026-01-01"}), D(2026, 11, 7), {}, week, {})
+        p = build_progress(with_defaults({"bat_dau": "2026-01-01"}), D(2026, 11, 7), {}, week, {})
         self.assertEqual((p.streak, reached_streak_marks(p)), (7, [7]))
 
 
@@ -125,23 +133,62 @@ class Service(unittest.TestCase):
         self.assertEqual(first.streak, [7])
         self.assertEqual(service.claim_milestones(p), Milestones())  # báo rồi: không báo lại
 
-    def test_tin_ghi_chi_chi_hien_cau_so_voi_o_lan_ghi_dau_tien_trong_ngay(self):
-        for d in range(1, 31):  # 30 ngày ghi: 14 ngày đầu 100k mỗi ngày, sau đó 60k
+    def fill_november(self):
+        for d in range(1, 31):  # tháng 11: 30 ngày, mỗi ngày 100k
             h.at(2026, 11, d, 9)
-            h.say("phở 100k" if d <= 14 else "phở 60k")
-        h.at(2026, 12, 1, 9)
+            h.say("phở 100k")
+
+    def test_tin_ghi_chi_chi_hien_cau_so_voi_o_lan_ghi_dau_tien_trong_ngay(self):
+        self.fill_november()
+        for d in (1, 2, 3):  # ba ngày đầu tháng 12: 60k mỗi ngày
+            h.at(2026, 12, d, 9)
+            h.say("phở 60k")
+        h.at(2026, 12, 4, 9)
         first, _ = h.say("cà phê 35k")
-        self.assertIn("Từ 15/11, mỗi ngày bạn chi lặt vặt ít hơn thường lệ ~40k (thường lệ 100k/ngày) → tổng ít hơn ~640k", first)
-        self.assertIn("🔥 31 ngày · hôm nay đã chi lặt vặt 35k", first)
-        h.at(2026, 12, 1, 12)
+        self.assertIn("Tháng này (từ 01/12) chi lặt vặt TB 60k/ngày, tháng 11 100k/ngày → ít hơn 40k/ngày", first)
+        self.assertIn("🔥 34 ngày · hôm nay đã chi lặt vặt 35k", first)
+        h.at(2026, 12, 4, 12)
         second, _ = h.say("trưa bún 45k")
-        self.assertNotIn("thường lệ", second)  # lần ghi thứ hai trong ngày: bỏ câu so sánh
-        self.assertIn("🔥 31 ngày · hôm nay đã chi lặt vặt 80k", second)
-        h.at(2026, 12, 2, 9)
-        self.assertIn("thường lệ", h.say("sáng phở 50k")[0])  # sang ngày mới: lại hiện ở lần ghi đầu tiên
-        h.at(2026, 12, 2, 20)
+        self.assertNotIn("Tháng này", second)  # lần ghi thứ hai trong ngày: bỏ câu so sánh
+        self.assertIn("🔥 34 ngày · hôm nay đã chi lặt vặt 80k", second)
+        h.at(2026, 12, 5, 9)
+        self.assertIn("Tháng này", h.say("sáng phở 50k")[0])  # sang ngày mới: lại hiện ở lần ghi đầu tiên
+        h.at(2026, 12, 5, 20)
         backdated, _ = h.say("hôm qua ăn tối 70k")  # ghi bù tính là lần ghi thứ hai của ngày (theo lúc ghi)
-        self.assertNotIn("thường lệ", backdated)
+        self.assertNotIn("Tháng này", backdated)
+
+    def test_chua_co_thang_truoc_thi_chi_co_chuoi_ngay(self):
+        h.at(2026, 11, 10, 9)
+        text, _ = h.say("phở 100k")
+        self.assertIn("🔥 1 ngày · hôm nay đã chi lặt vặt 100k", text)
+        self.assertNotIn("Tháng này", text)
+        self.assertEqual(pview.home_line(service.home(D(2026, 11, 10))), "💚 Chưa có tháng trước để so · 🔥 1 ngày")
+
+    def test_mung_mot_lan_khi_thang_nay_it_hon_thang_truoc(self):
+        self.fill_november()
+        for d in range(1, 8):  # 7 ngày tháng 12 chi 60k
+            h.at(2026, 12, d, 9)
+            h.say("phở 60k")
+        h.at(2026, 12, 8, 9)
+        win, _ = h.say("cà phê 35k")
+        self.assertIn("🎉 Tháng 12 chi lặt vặt ít hơn tháng 11: TB 60k/ngày so với 100k/ngày (-40%)", win)
+        h.at(2026, 12, 9, 9)
+        self.assertNotIn("🎉 Tháng 12", h.say("phở 60k")[0])  # mừng rồi: không mừng lại trong tháng
+        self.assertTrue(progress_repo.store.get(keys.savings_month_win("2026-12")))
+
+    def test_khong_mung_khi_chi_nhieu_hon_hoac_chua_du_ngay(self):
+        self.fill_november()
+        for d in range(1, 7):  # mới 6 ngày, ít hơn nhưng chưa đủ 7 ngày để mừng
+            h.at(2026, 12, d, 9)
+            h.say("phở 60k")
+        h.at(2026, 12, 7, 9)
+        self.assertNotIn("🎉 Tháng", h.say("phở 60k")[0])
+        h.at(2027, 1, 10, 9)  # tháng 1: chi nhiều hơn tháng 12, không mừng
+        for d in range(1, 9):
+            h.at(2027, 1, d, 9)
+            h.say("phở 90k" if d > 1 else "phở 60k")
+        h.at(2027, 1, 9, 9)
+        self.assertNotIn("🎉 Tháng", h.say("phở 90k")[0])
 
     def test_dau_ngay_khong_tieu(self):
         h.at(2026, 11, 8, 9)
@@ -178,15 +225,16 @@ class Service(unittest.TestCase):
         self.assertEqual(progress_repo.load()["bat_dau"], "2026-10-25")  # đã nhớ
 
     def test_nguoi_dung_cu_van_giu_ngay_bat_dau_da_luu(self):
-        progress_repo.save({"moc": 323_700, "bat_dau": "2026-11-04", "khong_tieu": [], "nhac": True, "da_chuyen": 0})
+        progress_repo.save({"moc": 323_700, "moc_tay": True, "bat_dau": "2026-11-04", "khong_tieu": [], "nhac": True, "da_chuyen": 0})
         cfg = service.config(D(2026, 11, 10))
-        self.assertEqual((cfg["bat_dau"], cfg["moc"]), ("2026-11-04", None))  # ngày giữ, mốc cũ bỏ để đo lại
+        self.assertEqual(cfg["bat_dau"], "2026-11-04")  # ngày giữ
+        self.assertNotIn("moc", cfg)  # mốc cũ bỏ: nay so từng tháng
 
-    def test_dat_moc_tay_va_ve_tu_do(self):
-        service.set_base(250_000)
-        self.assertEqual((progress_repo.load()["moc"], progress_repo.load()["moc_tay"]), (250_000, True))
-        service.set_base(None)
-        self.assertEqual((progress_repo.load()["moc"], progress_repo.load()["moc_tay"]), (None, False))
+    def test_lenh_moc_cu_noi_la_da_bo(self):
+        from interface.tietkiem import progress as tk
+        for args in (["moc", "300k"], ["moc", "tudo"]):
+            self.assertEqual(tk.tietkiem(args), pview.MOC_GONE)
+        self.assertNotIn("moc", progress_repo.load())
 
     def test_phan_du_ke_hoach_la_so_goi_y_chuyen(self):
         from domain.luong.salary import Salary
@@ -209,41 +257,61 @@ class Service(unittest.TestCase):
 
 
 class Presentation(unittest.TestCase):
-    def test_dong_mung_moc_da_bot(self):
-        p = build_progress(with_defaults({"moc": 300_000, "moc_tay": True, "bat_dau": "2026-11-01"}), D(2026, 11, 20), {}, set(), {})
-        lines = pview.milestone_lines(Milestones(streak=[7], saved=[1_000_000]), p)
-        self.assertEqual(lines[0], "🎉 Ghi chép 7 ngày liên tiếp! Kỷ lục: 0 ngày")
-        self.assertEqual(lines[1], "🎉 Từ 01/11 đã chi lặt vặt ít hơn trước 1tr! Chuyển vào quỹ để thành tiền để dành thật: /tietkiem")
-        four_days = build_progress(with_defaults({"moc": 1_000_000, "moc_tay": True, "bat_dau": "2026-11-01"}), D(2026, 11, 5),
-                                   {}, {D(2026, 11, d) for d in (1, 2, 3, 4)}, {})  # bớt đủ mốc, không chi gì: 4tr
-        self.assertEqual(reached_saved_marks(four_days), [1_000_000])
+    def progress(self, this_avg, prev_avg, this_days=10, prev_days=30):
+        p = build_progress(with_defaults({"bat_dau": "2026-11-01"}), D(2026, 12, 12), {}, set(), {"duphong": 0, "dautu": 0, "tra_no": 0})
+        p.this_from, p.this_days, p.this_avg = D(2026, 12, 1), this_days, this_avg
+        p.prev_month, p.prev_days, p.prev_avg = D(2026, 11, 1), prev_days, prev_avg
+        return p
 
-    def test_cau_so_voi_thuong_le(self):
-        def progress(cmp_saved, days=16):
-            p = build_progress(with_defaults({"moc": 215_000, "moc_tay": True, "bat_dau": "2026-11-18"}), D(2026, 12, 4), {}, set(), {})
-            p.cmp_from, p.cmp_days, p.cmp_saved = D(2026, 11, 18), days, cmp_saved
-            return p
-        self.assertEqual(pview.compare_line(progress(576_000)),
-                         "💚 Từ 18/11, mỗi ngày bạn chi lặt vặt ít hơn thường lệ ~36k (thường lệ 215k/ngày) → tổng ít hơn ~576k")
-        self.assertEqual(pview.compare_line(progress(-160_000)),
-                         "💚 Từ 18/11, mỗi ngày bạn chi lặt vặt nhiều hơn thường lệ ~10k (thường lệ 215k/ngày) → tổng nhiều hơn ~160k")
-        self.assertIn("ngang thường lệ", pview.compare_line(progress(8_000)))
-        self.assertIsNone(pview.compare_line(progress(0, days=0)))
+    def test_dong_mung_thang(self):
+        p = self.progress(180_000, 215_000)
+        lines = pview.milestone_lines(Milestones(streak=[7], month="2026-12"), p)
+        self.assertEqual(lines[0], "🎉 Ghi chép 7 ngày liên tiếp! Kỷ lục: 0 ngày")
+        self.assertEqual(lines[1], "🎉 Tháng 12 chi lặt vặt ít hơn tháng 11: TB 180k/ngày so với 215k/ngày (-16%)! "
+                                   "Phần chi bớt đi chuyển vào quỹ thì thành tiền để dành thật: /tietkiem")
+        self.assertEqual(len(pview.milestone_lines(Milestones(), p)), 0)
+
+    def test_cau_so_voi_thang_truoc(self):
+        self.assertEqual(pview.compare_line(self.progress(180_000, 215_000)),
+                         "💚 Tháng này (từ 01/12) chi lặt vặt TB 180k/ngày, tháng 11 215k/ngày → ít hơn 35k/ngày")
+        self.assertEqual(pview.compare_line(self.progress(225_000, 215_000)),
+                         "💚 Tháng này (từ 01/12) chi lặt vặt TB 225k/ngày, tháng 11 215k/ngày → nhiều hơn 10k/ngày")
+        self.assertIn("ngang tháng 11", pview.compare_line(self.progress(214_500, 215_000)))
+        self.assertIsNone(pview.compare_line(self.progress(180_000, 215_000, this_days=2)))  # tháng này mới 2 ngày
+        self.assertIsNone(pview.compare_line(self.progress(180_000, 215_000, prev_days=0)))  # chưa có tháng trước
 
     def test_cau_so_voi_chi_o_lan_ghi_dau_tien(self):
-        p = build_progress(with_defaults({"moc": 215_000, "moc_tay": True, "bat_dau": "2026-11-18"}), D(2026, 12, 4), {D(2026, 12, 4): 13_000},
-                           {D(2026, 12, 4)}, {})
-        p.cmp_from, p.cmp_days, p.cmp_saved = D(2026, 11, 18), 16, 576_000
+        p = self.progress(180_000, 215_000)
+        p.streak, p.spent_today = 31, 13_000
         first = pview.after_record_lines(p, Milestones(), first=True)
         later = pview.after_record_lines(p, Milestones(), first=False)
-        self.assertEqual(first[0], "🔥 1 ngày · hôm nay đã chi lặt vặt 13k")
+        self.assertEqual(first[0], "🔥 31 ngày · hôm nay đã chi lặt vặt 13k")
         self.assertEqual(later, first[:1])
         self.assertEqual(len(first), 2)
-        self.assertNotIn("đã bớt", "\n".join(first))  # không còn «từ dd/mm đã bớt» trong tin ghi chi
+        self.assertNotIn("đã bớt", "\n".join(first))
+        self.assertNotIn("mốc", "\n".join(first))
 
-    def test_ghi_chu_so_tien(self):
-        self.assertEqual(pview.saved_text(289_000), "đã bớt ~289k")
-        self.assertEqual(pview.saved_text(-50_000), "đang chi hơn mốc 50k")
+    def test_man_hinh_tiet_kiem_va_tong_quan(self):
+        text, _ = pview.view_text(self.progress(180_000, 215_000), D(2026, 12, 12))
+        self.assertIn("Tháng 12 ít hơn 35k/ngày</b> (-16%)", text)
+        self.assertIn("Tháng 12: TB 180k/ngày (10 ngày) · tháng 11: TB 215k/ngày (30 ngày)", text)
+        self.assertNotIn("mốc", text.lower())
+        self.assertIn("Tháng 12 chi lặt vặt ít hơn 35k/ngày so với tháng 11", pview.home_line(self.progress(180_000, 215_000)))
+        waiting = self.progress(100_000, None, prev_days=3)
+        self.assertIn("tháng 11 mới có 3/7 ngày ghi, chưa đủ để so", pview.view_text(waiting, D(2026, 12, 12))[0])
+        self.assertIn("Tháng 11 mới có 3/7 ngày ghi, chưa đủ để so", pview.home_line(waiting))
+
+    def test_tong_ket_tuan_va_nhac_21h(self):
+        from domain.tietkiem.progress import PeriodInfo
+        p = self.progress(180_000, 215_000)
+        p.streak = 5
+        self.assertEqual(pview.period_text(PeriodInfo(p, 5, 190_000)),
+                         "💚 Tuần này chi lặt vặt TB 190k/ngày (5/7 ngày tính được) · tháng 12 ít hơn 35k/ngày so với tháng 11 · 🔥 5 ngày")
+        self.assertEqual(pview.period_text(PeriodInfo(p)), "💚 tháng 12 ít hơn 35k/ngày so với tháng 11 · 🔥 5 ngày")
+        text, _ = pview.reminder_view(p, D(2026, 12, 12))
+        self.assertIn("giữ chuỗi 🔥 5 ngày · tháng này chi lặt vặt ít hơn 35k/ngày so với tháng 11", text)
+
+    def test_tien(self):
         self.assertEqual(pview.money(999), "0đ")
 
 
