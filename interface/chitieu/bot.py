@@ -157,7 +157,7 @@ def record_text(text, now):
         print(f"[lỗi] phân tích sau khi ghi: {e!r}", file=sys.stderr)
         extra = []
     try:
-        extra += features.tietkiem().after_record(entries, now.date())  # 🔥 chuỗi ngày ghi · hôm nay so với mốc · đã bớt
+        extra += features.tietkiem().after_record(entries, now.date())  # 🔥 chuỗi ngày ghi · chi lặt vặt hôm nay · (lần ghi đầu ngày) so với tháng trước · mừng
     except Exception as e:
         print(f"[lỗi] tiết kiệm sau khi ghi: {e!r}", file=sys.stderr)
     reply, rows = entries_message(entries, now.date(), extra=debt_lines + extra)

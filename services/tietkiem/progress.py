@@ -1,4 +1,4 @@
-"""Tiết kiệm từ khi dùng bot: tính tiến độ, đánh dấu ngày không tiêu, mừng mốc, chuyển phần đã bớt đi.
+"""Tiết kiệm từ khi dùng bot: tính tiến độ, đánh dấu ngày không tiêu, mừng mốc, chuyển phần dư đi.
 
 Trả kết quả có cấu trúc (domain.tietkiem.progress), không trả chữ.
 """
@@ -120,8 +120,9 @@ def first_record_today(entries, day):
 
 def claim_milestones(p):
     """Các mốc vừa đạt lần đầu (đã đánh dấu để không báo lại)."""
+    ym = p.this_from.strftime("%Y-%m") if p.this_from else None
     return Milestones(streak=[n for n in rules.reached_streak_marks(p) if progress_repo.claim_streak_mark(n)],
-                      saved=[m for m in rules.reached_saved_marks(p) if progress_repo.claim_saved_mark(m)])
+                      month=ym if ym and rules.month_win(p) and progress_repo.claim_month_win(ym) else None)
 
 
 def after_record(entries, day):
@@ -173,22 +174,13 @@ def period(kind, day):
         return None
     if kind != "tuan":
         return PeriodInfo(p)
-    if p.measuring:
-        return PeriodInfo(p)
     monday = day - timedelta(days=day.weekday())
     small, _, counted, _ = days_data(p.cfg, day)
-    count, part = rules.week_part(p.base, small, counted, monday, day)
-    return PeriodInfo(p, count, part)
+    count, avg = rules.week_part(small, counted, monday, day)
+    return PeriodInfo(p, count, avg)
 
 
 # ---- Cài đặt -----------------------------------------------------------------------------
-
-def set_base(amount):
-    """Tự đặt mốc (amount None: về tự đo từ sổ của bạn)."""
-    cfg = progress_repo.load()
-    cfg["moc"], cfg["moc_tay"] = amount, amount is not None
-    progress_repo.save(cfg)
-
 
 def set_start(when):
     cfg = progress_repo.load()
@@ -215,7 +207,7 @@ def reminder_on():
     return progress_repo.load().get("nhac", True)
 
 
-# ---- Chuyển phần đã bớt thành tiền để dành thật ------------------------------------------------
+# ---- Chuyển phần dư thành tiền để dành thật ------------------------------------------------
 
 def invest_fund():
     """Mã quỹ chờ đầu tư đang bật (để hiện nút chuyển vào quỹ chờ), None nếu không có."""

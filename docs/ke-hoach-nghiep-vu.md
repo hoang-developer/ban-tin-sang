@@ -112,7 +112,7 @@ Hiện có 27 chỗ so sánh nhóm với `INCOME` (99 lần nhắc `INCOME`, `no
 - Chấp nhận: lương về ngày 28/10: mức hằng ngày giữ ổn định cả kỳ (hiện 2,9tr ngày 28/10 rồi 11,7tr ngày 31/10), không tính lương hai lần khi sang 1/11. Ghi "+ hoàn tiền 100k" ngày 3/11 không làm mức rơi từ ~577k xuống 3.571đ. Đối chiếu ghi lệch +535k là thu không đổi mức. Ghi siêu thị 600k và đổ xăng 700k với ngân sách hằng ngày 3tr hiện "1,3tr/3tr".
 
 ### PR 0.8: Bỏ mốc cá nhân, số ước có độ tin cậy (M)
-- `domain/tietkiem/progress.py:19-23`: bỏ mốc 323.700đ và ngày 04/11/2026 lấy từ sao kê của chủ bot. Mốc của mỗi người = trung bình chi lặt vặt 14 ngày ghi đầu tiên của chính họ. Trước đó hiện "đang đo mốc, còn N ngày". Ngày không có khoản lặt vặt nào không được cộng mốc.
+- (04/12/2026: mốc 14 ngày đầu này lại được thay bằng so tháng này với tháng trước, xem README mục «Tiết kiệm từ khi dùng bot».) `domain/tietkiem/progress.py:19-23`: bỏ mốc 323.700đ và ngày 04/11/2026 lấy từ sao kê của chủ bot. Mốc của mỗi người = trung bình chi lặt vặt 14 ngày ghi đầu tiên của chính họ. Trước đó hiện "đang đo mốc, còn N ngày". Ngày không có khoản lặt vặt nào không được cộng mốc.
 - Gợi ý chuyển tiền dựa vào phần dư thật của kế hoạch (PR 0.7), không dựa vào "đã bớt"; "đã bớt" chỉ để động viên.
 - Dự báo dưới 7 ngày ghi hiện "ước rất thô"; dưới 3 ngày không hiện "cả tháng".
 - Tổng kết tuần/tháng ghi rõ "N/7 ngày có ghi" và không báo "🔻71%" chỉ vì thiếu ngày ghi.

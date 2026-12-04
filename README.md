@@ -250,7 +250,7 @@ Báo cáo nhắc số khoản chưa rõ nhóm. `/nhom` cho xem các nhóm, nhóm
 | `/suckhoe` | Khám sức khỏe tài chính cá nhân |
 | `/duphong` | Quỹ dự phòng: mục tiêu 3–12 tháng chi thiết yếu, tiến độ, mỗi tháng cần để bao nhiêu, để quỹ ở đâu (xem dưới) |
 | `/luong` | Nhắc ngày nhận lương: `/luong 10 25tr` |
-| `/tietkiem` | Chi lặt vặt so với mốc của chính bạn (tự đo từ 14 ngày đầu), đã bớt bao nhiêu, chuỗi ngày ghi chép, nhắc 21h (xem dưới) |
+| `/tietkiem` | Chi lặt vặt mỗi ngày của tháng này so với tháng trước, chuỗi ngày ghi chép, nhắc 21h (xem dưới) |
 | `/kiemtra` | Kiểm tra dữ liệu cũ, chỉ đọc: liệt kê khoản có ngày lùi xa (nghi bị đẩy về năm trước), sổ tiết kiệm nghi bị đặt lại ngày gửi, quỹ chờ lớn hơn tiền ghi nhận; kèm cách tự kiểm những lỗi bot không tự phát hiện được |
 | `/dautu` | Đầu tư quỹ mở hằng tháng (Value Averaging): tháng này nên mua bao nhiêu, nhắc hạn đặt lệnh (xem dưới) |
 
@@ -536,28 +536,30 @@ Code ở [interface/dautu/fund.py](interface/dautu/fund.py). Bật: `/dautu batd
 
 ### Tiết kiệm từ khi dùng bot, chuỗi ngày ghi chép
 
-Code ở [interface/tietkiem/progress.py](interface/tietkiem/progress.py). `/tietkiem` cho xem chi lặt vặt so với **mốc của chính bạn**, để thấy ghi chép đều
-giúp bớt được bao nhiêu.
+Code ở [interface/tietkiem/progress.py](interface/tietkiem/progress.py). `/tietkiem` cho xem chi lặt vặt mỗi ngày của **tháng này so với tháng trước**, để thấy
+ghi chép đều giúp bạn chi gọn hơn bao nhiêu. (Bản trước dùng một "mốc" cố định đo từ 14 ngày đầu, không đổi theo thời gian; nay bỏ,
+`/tietkiem moc` chỉ còn báo là đã bỏ.)
 
-- **Mốc**: bot tự đo, là chi lặt vặt trung bình mỗi ngày (mỗi khoản dưới 1 triệu, không tính thu nhập, trả nợ) của
-  **14 ngày tính được đầu tiên** bạn dùng bot. Trước đó bot nói "đang đo mốc, còn N ngày" và chưa có số "đã bớt". Ngày
-  bắt đầu là ngày ghi khoản đầu tiên (`/tietkiem batdau 04/11` để đổi). Muốn tự đặt mốc: `/tietkiem moc 300k`; về tự
-  đo: `/tietkiem moc tudo`. (Bản trước dùng mốc chung 323.700đ/ngày của một người; mốc lưu cũ đó không còn hiệu lực.)
-- **Đã bớt** = cộng dồn (mốc − chi lặt vặt của ngày) qua các **ngày tính được**: có ít nhất một khoản lặt vặt, hoặc bấm
-  "🙅 Hôm nay không tiêu" (`/tietkiem khongtieu`). Ngày chỉ có khoản lớn hay trả nợ vẫn giữ chuỗi nhưng không cộng
-  mốc; ngày không ghi gì thì không tính; hôm nay chưa hết ngày nên chưa cộng. "Đã bớt" chỉ để động viên, không phải
-  tiền có sẵn.
-- Sau mỗi khoản ghi có dòng `🔥 6 ngày · hôm nay đã chi lặt vặt 180k` (đang đo mốc thì `🔥 6 ngày · đang đo mốc chi lặt vặt, còn 8 ngày`). **Chỉ ở khoản ghi đầu tiên của ngày** (tính theo lúc ghi, ghi bù cũng tính) có thêm câu so với thường lệ: `💚 Từ 18/11, mỗi ngày bạn chi lặt vặt ít hơn thường lệ ~36k (thường lệ 215k/ngày) → tổng ít hơn ~576k`. Câu này chỉ so các ngày sau 14 ngày đo mốc (14 ngày đó cộng lại bằng 0 nên không nhắc tới); mốc tự đặt thì so từ ngày bắt đầu; chi nhiều hơn thì ghi «nhiều hơn». Màn hình `/menu`, `/tietkiem` và tổng kết
-  tuần vẫn có số «từ dd/mm đã bớt». Chạm mốc (chuỗi 7/30/100/365 ngày, bớt được 1/5/10/20/50/100 triệu) thì bot chúc mừng một lần.
+- **So từng tháng**: chi lặt vặt (mỗi khoản dưới 1 triệu, không tính thu nhập, trả nợ) **trung bình mỗi ngày tính được** của tháng
+  này (các ngày đã trọn, chưa tính hôm nay) so với tháng trước. Dùng trung bình mỗi ngày nên tháng chưa hết, tháng ngắn hay ngày
+  quên ghi không làm lệch. Tháng trước phải có từ **7 ngày tính được** mới có gì để so (không thì "chưa có tháng trước để so",
+  tháng đầu dùng bot là vậy); tháng này phải có từ 3 ngày. Ngày bắt đầu là ngày ghi khoản đầu tiên (`/tietkiem batdau 04/11` để đổi).
+- **Ngày tính được**: có ít nhất một khoản lặt vặt, hoặc bấm "🙅 Hôm nay không tiêu" (`/tietkiem khongtieu`). Ngày chỉ có khoản
+  lớn hay trả nợ vẫn giữ chuỗi nhưng không tính vào trung bình; ngày không ghi gì thì không tính.
+- Sau mỗi khoản ghi có dòng `🔥 6 ngày · hôm nay đã chi lặt vặt 180k`. **Chỉ ở khoản ghi đầu tiên của ngày** (tính theo lúc ghi, ghi
+  bù cũng tính) có thêm câu: `💚 Tháng này (từ 01/12) chi lặt vặt TB 180k/ngày, tháng 11 215k/ngày → ít hơn 35k/ngày` («nhiều hơn» khi chi
+  nhiều hơn, «ngang tháng 11» khi lệch dưới 1k). Màn hình `/menu`, `/tietkiem`, tổng kết tuần và tin nhắc 21h cũng so tháng này với tháng trước.
+- **Chúc mừng**: chuỗi 7/30/100/365 ngày, và **một lần mỗi tháng khi tháng này chi lặt vặt mỗi ngày ít hơn tháng trước** (từ
+  7 ngày tính được, lệch từ 1k mỗi ngày): `🎉 Tháng 12 chi lặt vặt ít hơn tháng 11: TB 180k/ngày so với 215k/ngày (-16%)!`.
 - **Chuỗi ngày ghi chép**: quên một ngày thì ghi bù (`hôm qua ăn tối 250k` hoặc nút "↩️ Hôm qua không tiêu") là chuỗi
   vẫn giữ. Bot không nhấn vào chuyện đứt chuỗi, chỉ hiện chuỗi hiện tại và kỷ lục (nghiên cứu: chuỗi đứt làm giảm động
   lực, cho sửa lại thì đỡ).
-- **Nhắc 21h** (trong tin tối, chỉ khi hôm đó chưa ghi khoản chi nào), kèm chuỗi và số đã bớt; tắt ở ⚙️ Cài đặt hoặc
+- **Nhắc 21h** (trong tin tối, chỉ khi hôm đó chưa ghi khoản chi nào), kèm chuỗi và so tháng này với tháng trước; tắt ở ⚙️ Cài đặt hoặc
   `/tietkiem nhac tat`.
-- **Đã để dành thật**: tiền nạp quỹ dự phòng, góp đầu tư (`/dautu`), trả nợ từ ngày bắt đầu. Chi ít hơn mốc chỉ thành
+- **Đã để dành thật**: tiền nạp quỹ dự phòng, góp đầu tư (`/dautu`), trả nợ từ ngày bắt đầu. Chi ít hơn tháng trước chỉ thành
   tiền để dành khi chuyển đi: `/tietkiem` có nút chuyển vào quỹ chờ đầu tư hoặc quỹ dự phòng, số gợi ý là **phần dư của
   kế hoạch chia lương tháng này** (thu − nợ − chi tiêu dự kiến − quỹ dự phòng − đầu tư, trừ số đã chuyển), không dựa
-  vào "đã bớt".
+  vào chuyện chi ít hơn tháng trước.
 - **Số ước nói đúng độ tin cậy**: `/dubao` dưới 7 ngày dữ liệu ghi "ước rất thô", dưới 3 ngày chưa dự báo cả tháng.
   Báo cáo tuần/tháng ghi "ghi N/M ngày" khi có ngày chưa ghi; thiếu ngày ghi thì so TB mỗi ngày có ghi với kỳ trước
   (cần từ 3 ngày ghi mỗi bên), không báo "🔻71%" chỉ vì mấy ngày chưa ghi.
