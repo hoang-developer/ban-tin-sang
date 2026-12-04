@@ -389,7 +389,7 @@ vàng, cổ phiếu, khoản nợ. Bot nối các ngăn thành một dòng tiề
   chi tiêu cả tháng (không tính trả nợ). Trừ phần đã chi trước hôm nay và khoản lớn sắp tới (tháng trước có, tháng
   này chưa thấy), chia đều cho hôm nay và các ngày còn lại của kỳ lương. Ngân sách hằng ngày (`/ngansach hằng ngày`)
   vẫn tính riêng cho ăn uống, đi chợ, đi lại, và tính đủ mọi khoản của các nhóm đó (khoản lớn như siêu thị 600k vẫn
-  trừ vào ngân sách; chỉ dự báo mới bỏ khoản đột biến). Khi có con số này, dòng tiết kiệm dưới tin chỉ còn chuỗi ngày và số đã bớt.
+  trừ vào ngân sách; chỉ dự báo mới bỏ khoản đột biến). Khi có con số này, dòng tiết kiệm dưới tin chỉ còn chuỗi ngày và chi lặt vặt hôm nay.
 - Chưa chọn tài khoản chính thì mọi thứ như trước (bot chỉ ghi vào từng ngăn, không trừ số dư tài khoản nào).
 
 ### Đối chiếu tài sản tháng
@@ -547,8 +547,8 @@ giúp bớt được bao nhiêu.
   "🙅 Hôm nay không tiêu" (`/tietkiem khongtieu`). Ngày chỉ có khoản lớn hay trả nợ vẫn giữ chuỗi nhưng không cộng
   mốc; ngày không ghi gì thì không tính; hôm nay chưa hết ngày nên chưa cộng. "Đã bớt" chỉ để động viên, không phải
   tiền có sẵn.
-- Sau mỗi khoản ghi có dòng `🔥 6 ngày · hôm nay 180k/250k · từ 04/11 đã bớt ~1,9tr` (đang đo mốc thì `🔥 6 ngày · đang đo mốc chi lặt vặt, còn 8 ngày`); màn hình `/menu` và tổng kết
-  tuần cũng có. Chạm mốc (chuỗi 7/30/100/365 ngày, bớt được 1/5/10/20/50/100 triệu) thì bot chúc mừng một lần.
+- Sau mỗi khoản ghi có dòng `🔥 6 ngày · hôm nay đã chi lặt vặt 180k` (đang đo mốc thì `🔥 6 ngày · đang đo mốc chi lặt vặt, còn 8 ngày`). **Chỉ ở khoản ghi đầu tiên của ngày** (tính theo lúc ghi, ghi bù cũng tính) có thêm câu so với thường lệ: `💚 Từ 18/11, mỗi ngày bạn chi lặt vặt ít hơn thường lệ ~36k (thường lệ 215k/ngày) → tổng ít hơn ~576k`. Câu này chỉ so các ngày sau 14 ngày đo mốc (14 ngày đó cộng lại bằng 0 nên không nhắc tới); mốc tự đặt thì so từ ngày bắt đầu; chi nhiều hơn thì ghi «nhiều hơn». Màn hình `/menu`, `/tietkiem` và tổng kết
+  tuần vẫn có số «từ dd/mm đã bớt». Chạm mốc (chuỗi 7/30/100/365 ngày, bớt được 1/5/10/20/50/100 triệu) thì bot chúc mừng một lần.
 - **Chuỗi ngày ghi chép**: quên một ngày thì ghi bù (`hôm qua ăn tối 250k` hoặc nút "↩️ Hôm qua không tiêu") là chuỗi
   vẫn giữ. Bot không nhấn vào chuyện đứt chuỗi, chỉ hiện chuỗi hiện tại và kỷ lục (nghiên cứu: chuỗi đứt làm giảm động
   lực, cho sửa lại thì đỡ).

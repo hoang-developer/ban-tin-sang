@@ -34,15 +34,29 @@ def measuring_text(p):
     return f"đang đo mốc chi lặt vặt, còn {p.base_left} ngày"
 
 
-def after_record_lines(p, m, brief=False):
-    """Dòng thêm dưới tin "Đã ghi": chuỗi, hôm nay so với mốc, đã bớt; kèm chúc mừng khi chạm mốc.
-    brief: tin đã có dòng "hôm nay còn được tiêu" (con số chung) nên không hiện thêm mốc mỗi ngày cho đỡ rối.
-    Đang đo mốc thì chưa có mốc để so và chưa có số đã bớt."""
+def compare_line(p):
+    """Câu so với thường lệ: "Từ 18/11, mỗi ngày bạn chi lặt vặt ít hơn thường lệ ~36k (thường lệ 215k/ngày) → tổng ít hơn ~576k".
+    Chỉ so các ngày sau đoạn đo mốc (đoạn đo mốc cộng lại bằng 0 nên không nhắc tới); None nếu chưa có ngày nào để so."""
+    if not p.cmp_days:
+        return None
+    per_day = p.cmp_saved / p.cmp_days
+    if abs(per_day) < 1000:
+        return f"💚 Từ {p.cmp_from:%d/%m}, mỗi ngày bạn chi lặt vặt ngang thường lệ (thường lệ {money(p.base)}/ngày)"
+    word = "ít hơn" if per_day > 0 else "nhiều hơn"
+    return (f"💚 Từ {p.cmp_from:%d/%m}, mỗi ngày bạn chi lặt vặt {word} thường lệ ~{money(abs(per_day))} "
+            f"(thường lệ {money(p.base)}/ngày) → tổng {word} ~{money(abs(p.cmp_saved))}")
+
+
+def after_record_lines(p, m, brief=False, first=True):
+    """Dòng thêm dưới tin "Đã ghi": chuỗi, chi lặt vặt hôm nay; kèm chúc mừng khi chạm mốc. Câu so với thường lệ (compare_line) chỉ hiện ở
+    lần ghi đầu tiên của ngày (first), các lần sau trong ngày bỏ đi cho tin ngắn gọn.
+    brief: tin đã có dòng "hôm nay còn được tiêu" (con số chung) nên không hiện thêm chi lặt vặt hôm nay cho đỡ rối.
+    Đang đo mốc thì chưa có thường lệ để so."""
     if p.measuring:
         return [f"🔥 {p.streak} ngày · {measuring_text(p)}"] + milestone_lines(m, p)
-    line = (f"🔥 {p.streak} ngày" + ("" if brief else f" · hôm nay {money(p.spent_today)}/{money(p.base)}")
-            + (f" · từ {p.start:%d/%m} {saved_text(p.saved)}" if p.days else ""))
-    return [line] + milestone_lines(m, p)
+    line = f"🔥 {p.streak} ngày" + ("" if brief else f" · hôm nay đã chi lặt vặt {money(p.spent_today)}")
+    compare = compare_line(p) if first else None
+    return [line] + ([compare] if compare else []) + milestone_lines(m, p)
 
 
 def home_line(p):
