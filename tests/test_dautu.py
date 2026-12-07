@@ -16,7 +16,7 @@ def setup_plan():
     """09/09/2026: bật VA 4tr VMEEF, đã mua 1tr sáng đó, quỹ chờ là VFF, góp thêm 1tr VFF mỗi tháng."""
     h.reset()
     h.at(2026, 9, 9, 15)
-    for line in ("/dautu batdau 4tr VMEEF", "/dautu dadat 1tr 9/9", "/dautu quycho VFF", "/dautu vff 1tr"):
+    for line in ("/dautu batdau 4tr VMEEF", "/dautu han cuoithang", "/dautu dadat 1tr 9/9", "/dautu quycho VFF", "/dautu vff 1tr"):
         h.say(line)
 
 
@@ -249,6 +249,7 @@ class QuyChoKhongTuSinhTien(unittest.TestCase):
         h.at(2026, 9, 9, 15)
         set_main(30_000_000)
         h.say("/dautu batdau 4tr VMEEF")
+        h.say("/dautu han cuoithang")  # các ca dưới tính theo hạn cuối tháng (hạn ngày 10: tests/test_dautu_han.py)
         h.at(2026, 11, 13, 10)
 
     def wait_money(self):
@@ -288,6 +289,7 @@ class QuyChoKhongTuSinhTien(unittest.TestCase):
         h.reset()
         h.at(2026, 9, 9, 15)
         h.say("/dautu batdau 4tr VMEEF")
+        h.say("/dautu han cuoithang")
         h.say("/dautu nap 4tr")  # tháng 9 góp thật (lệnh, không cần AI)
         h.at(2026, 11, 13, 10)
         text, _ = h.say("/dautu")

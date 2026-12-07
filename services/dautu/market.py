@@ -82,12 +82,15 @@ def session(cfg, now=None):
 
 
 def is_deadline(cfg, now=None):
-    """Hôm nay là hạn đặt lệnh của tháng (phiên đóng sổ cuối cùng trong tháng, chưa qua 14:40)?"""
+    """Hôm nay là hạn đặt lệnh của kỳ (ngày `han` hằng tháng, chưa qua 14:40)? Han 0: phiên đóng sổ cuối cùng trong tháng."""
     now = now or now_vn()
     s = session(cfg, now)
-    return s["dong"].date() == now.date() and ym_of(s["phien"]) != ym_of(now.date()), s
+    han = rules.han_of(cfg)
+    if not han:
+        return s["dong"].date() == now.date() and ym_of(s["phien"]) != ym_of(now.date()), s
+    return s["dong"].date() == now.date() and now.date() == rules.deadline_day(ym_of(now.date()), han), s
 
 
 def current_period(cfg, now=None):
-    """Kỳ đang mở: tháng của lần đóng sổ kế tiếp (qua hạn cuối tháng thì đã sang kỳ tháng sau)."""
-    return ym_of(session(cfg, now)["dong"].date())
+    """Kỳ đang mở: kỳ của lần đóng sổ kế tiếp (qua hạn của tháng thì đã sang kỳ tháng sau)."""
+    return rules.period_of(session(cfg, now)["dong"].date(), rules.han_of(cfg))

@@ -76,7 +76,7 @@ Chạy mỗi lần có lời gọi `/api/tick` (cron-job.org mỗi 15 phút; l�
 - **📌 Bảng điện** (ngày giao dịch, 9h–15h): một tin ghim đầu chat với VN-Index, VN30, HNX, UPCoM,
   các mã đang theo dõi và giá vàng, tự sửa lại mỗi 15 phút.
 - **🎯 Đoán xanh/đỏ**: 8:15 bot hỏi VN-Index hôm nay xanh hay đỏ (nhận đoán tới 9:15), 15h chấm điểm.
-- **📈 Đầu tư quỹ mở** (bot chi tiêu, nếu bật `/dautu`): ngày hạn đặt lệnh cuối tháng nhắc 8:30 và 13:00, sau 17h
+- **📈 Đầu tư quỹ mở** (bot chi tiêu, nếu bật `/dautu`): ngày hạn đặt lệnh (mặc định ngày 10 hằng tháng) nhắc 8:30 và 13:00, sau 17h
   báo lệnh đã khớp, tin tối 21h có giá trị và lãi/lỗ các quỹ theo NAV; bản tin tối có dòng NAV quỹ.
 - **🔔 Nhắc ngày** (7h): ngày trong `/nho` còn 3 ngày hoặc là hôm nay.
 - **💰 Tin cổ tức** (7:30): tin cổ tức, chốt quyền của các mã đang theo dõi (Google News).
@@ -394,8 +394,8 @@ vàng, cổ phiếu, khoản nợ. Bot nối các ngăn thành một dòng tiề
 
 ### Đối chiếu tài sản tháng
 
-Code ở [interface/doichieu/reconcile.py](interface/doichieu/reconcile.py). Ngày **15** hằng tháng (lương ngày 5, trả nợ quanh ngày 10, lệnh quỹ cuối tháng và
-hoán đổi ~ngày 8 đã xong), tin ☀️ sáng nhắc một lần, 🏠 Hôm nay có việc "Đối chiếu tài sản" tới khi xong; mở bất cứ lúc
+Code ở [interface/doichieu/reconcile.py](interface/doichieu/reconcile.py). Ngày **15** hằng tháng (lương ngày 5, trả nợ quanh ngày 10, lệnh quỹ hạn ngày 10 đã
+khớp; hoán đổi VFF → VMEEF còn chạy thì chưa cho đối chiếu ngăn quỹ), tin ☀️ sáng nhắc một lần, 🏠 Hôm nay có việc "Đối chiếu tài sản" tới khi xong; mở bất cứ lúc
 nào bằng 💰 Tiền của tôi → 🔄 Đối chiếu tháng hoặc `/doichieu`.
 
 - Mỗi ngăn một dòng: tài khoản, quỹ dự phòng, quỹ chờ, sổ tiết kiệm, khoản phải thu (tiền), cổ phiếu, ETF, quỹ mở, tiền
@@ -496,14 +496,17 @@ Code ở [interface/dautu/fund.py](interface/dautu/fund.py). Bật: `/dautu batd
   làm tròn xuống 10.000đ, dưới 100.000đ thì không mua. Quỹ giảm thì mua nhiều hơn, tăng nhanh thì mua ít hoặc không
   mua, tiền để ở **quỹ chờ** (tài khoản "Quỹ chờ VMEEF" trong `/taisan`, tiền thật nên gửi tiết kiệm online kỳ hạn
   ngắn). Không bao giờ bán (phí bán VMEEF 2% năm đầu, 1% năm thứ hai).
-- **Hạn đặt lệnh**: trước 14:40 phiên đóng sổ cuối cùng của tháng, khớp NAV phiên đầu tháng sau (lịch phiên lấy từ
-  Fmarket nên tính đúng cả dịp nghỉ lễ). Sáng hôm đó 8:30 bot nhắc kèm số tiền và nút ✅ Đã đặt lệnh, 13:00 nhắc lại
-  nếu chưa bấm. Ngày thường `/dautu` chỉ cho con số dự kiến.
+- **Hạn đặt lệnh**: mặc định **ngày 10 hằng tháng**, trước 14:40 (10 rơi vào thứ Bảy, Chủ nhật thì lùi về thứ Sáu liền trước), khớp NAV
+  phiên làm việc kế tiếp. Đổi: `/dautu han 15` (từ ngày 1 tới 28), về cách cũ `/dautu han cuoithang` (ngày làm việc cuối tháng).
+  Kỳ "tháng 12" là kỳ có hạn rơi vào tháng 12: lệnh đặt tới hết ngày 10/12 (trước 14:40) tính vào kỳ 12, đặt sau đó tính sang kỳ 1;
+  giờ đóng sổ thật lấy từ Fmarket khi tới ngày (ngày lễ trùng ngày hạn chưa tự nhận, đổi bằng `/dautu han`). Sáng ngày hạn 8:30 bot nhắc kèm
+  số tiền và nút ✅ Đã đặt lệnh, 13:00 nhắc lại nếu chưa bấm. Ngày thường `/dautu` chỉ cho con số dự kiến. Lúc đổi từ cuối tháng sang ngày 10
+  thì kỳ hiện tại rút ngắn một lần (kỳ 12/2026 chốt 10/12 thay vì 31/12), kỳ sau đủ một tháng.
 - **Khớp lệnh**: sau 17h ngày khớp, bot lấy NAV, tính số ccq (phí mua 0%), cộng vào `/taisan`. Fmarket báo số khác
   thì `/dautu ccq 66,43`. Mua ngoài lịch: vừa đặt xong thì `/dautu dadat 3tr` hoặc nhắn `mua VMEEF 3tr`; lệnh đặt
   hôm khác thì thêm **ngày đặt lệnh** (`/dautu dadat 1tr 9/11`, đặt sau 14:40 thì thêm `sau 14h40`), bot tự tính phiên
   khớp (đặt trước 14:40 khớp phiên giao dịch kế tiếp, cuối tuần và ngày lễ theo lịch NAV thật).
-- **Góp tiền**: ghi `+ lương …` thì gợi ý chia lương có nút 📈 để tiền vào quỹ chờ. Qua hạn cuối tháng mà bạn chưa báo đã
+- **Góp tiền**: ghi `+ lương …` thì gợi ý chia lương có nút 📈 để tiền vào quỹ chờ. Qua hạn của kỳ mà bạn chưa báo đã
   để thì bot **không tự cộng tiền** vào quỹ chờ (trước đây tự cộng thành tiền không có thật): `/dautu` hỏi «Đã để 8tr vào quỹ
   chờ chưa?» với nút «✅ Đã để, trừ tài khoản chính» (cộng quỹ chờ, trừ tài khoản chính, tính là góp của đúng tháng đó) và
   «Chưa để» (bỏ qua, không cộng gì). Sửa số dư thật: `/dautu quycho 12tr`. Quỹ dự phòng chưa tới mốc 1 tháng
@@ -523,7 +526,7 @@ Code ở [interface/dautu/fund.py](interface/dautu/fund.py). Bật: `/dautu batd
 - Bản tin tối của bot bản tin có thêm dòng NAV quỹ, % hôm nay, cách đỉnh 52 tuần.
 - **Khoản tiền lớn** (ví dụ tiền bán cổ phiếu): mua hết vào VFF, rồi `/dautu taicocau 15,5tr` (mặc định rải 80% phần
   cổ phiếu trong 3 tháng; đổi: `/dautu taicocau 15,5tr 6 thang 70%`). Bot ghi lệnh mua VFF (không tính vào tiền góp hằng
-  tháng) và cộng dần phần cổ phiếu vào kế hoạch VMEEF, mỗi ngày hạn cuối tháng tin nhắc gộp sẵn lệnh hoán đổi VFF →
+  tháng) và cộng dần phần cổ phiếu vào kế hoạch VMEEF, mỗi ngày hạn của kỳ tin nhắc gộp sẵn lệnh hoán đổi VFF →
   VMEEF; VA vẫn chỉnh theo giá. Chạy thử trên NAV thật: mua hết ngay thắng rải 55–64% số lần, rải 3 tháng thiệt trung
   bình ~0,4% nhưng tránh được trường hợp mua đúng đỉnh. Bỏ phần còn lại: `/dautu taicocau xoa`.
 - **Lãi/lỗ quỹ trong tin tối 21h** (bot chi tiêu, chỉ ngày có NAV mới), mỗi quỹ một dòng: giá trị theo NAV và lãi/lỗ so với tiền gốc

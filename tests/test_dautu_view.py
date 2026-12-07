@@ -3,9 +3,10 @@ import unittest
 from datetime import date, datetime
 
 from domain.common.dates import VN_TZ
+from domain.dautu import calendar as cal
 from presentation.dautu import view
 
-CFG = {"ma": "VMEEF", "bat_dau": "2026-09", "gop": {"2026-09": 4_000_000}}
+CFG = {"ma": "VMEEF", "bat_dau": "2026-09", "gop": {"2026-09": 4_000_000}, "han": 0}  # hạn cuối tháng; ngày 10: test_dautu_han.py
 
 
 def state(**kw):
@@ -48,7 +49,7 @@ class Chu(unittest.TestCase):
         self.assertIn("Không mua</b>: quỹ cao hơn kế hoạch 1tr", "\n".join(view.decision_lines(CFG, state(buy=0, need=-1_000_000))))
         self.assertIn("Không mua: cần 2tr nhưng quỹ chờ có 4tr", "\n".join(view.decision_lines(CFG, state(buy=0))))
         before = view.decision_lines(CFG, state(), final=False)
-        self.assertIn("cuối tháng mua ~<b>2tr</b>", before[1])
+        self.assertIn("cuối tháng mua ~<b>2tr</b>", before[1])  # han 0: cuối tháng
         self.assertEqual(view.decision_lines(CFG, state(skip=True, buy=0))[1], "⏸ Tháng này tạm dừng")
         self.assertNotIn("không phải khuyến nghị đầu tư", "\n".join(view.decision_lines(CFG, state(), final=False)))
 
@@ -69,9 +70,9 @@ class Chu(unittest.TestCase):
         self.assertIn("💼 14tr: cổ phiếu 6tr (43%) · VFF 4tr (57%)", both)
 
     def test_han_dat_lenh_va_ngay_cuoi_thang(self):
-        self.assertEqual(view.last_weekday("2026-10"), date(2026, 10, 30))
-        self.assertEqual(view.last_weekday("2026-08"), date(2026, 8, 31))
-        self.assertEqual(view.last_weekday("2026-05"), date(2026, 5, 29))  # 31/5 là Chủ nhật
+        self.assertEqual(cal.last_weekday("2026-10"), date(2026, 10, 30))
+        self.assertEqual(cal.last_weekday("2026-08"), date(2026, 8, 31))
+        self.assertEqual(cal.last_weekday("2026-05"), date(2026, 5, 29))  # 31/5 là Chủ nhật
         self.assertEqual(view.deadline_text(CFG, "2026-10", SESS, date(2026, 10, 30)), "14:40 hôm nay 30/10")
         self.assertEqual(view.deadline_text(CFG, "2026-10", SESS, date(2026, 10, 2)), "14:40 30/10")
         self.assertEqual(view.deadline_text(CFG, "2026-11", SESS, date(2026, 10, 2)), "14:40 ~30/11")

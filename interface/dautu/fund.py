@@ -23,7 +23,7 @@ from domain.common.money import parse_amount
 from domain.common.text import plain
 from interface.chitieu import context as chitieu_ctx
 from domain.common.money import number
-from domain.dautu.calendar import months, ym_add, ym_of, ym_text  # noqa: F401
+from domain.dautu.calendar import MAX_HAN, deadline_day, han_of, months, ym_add, ym_of, ym_text  # noqa: F401
 from domain.dautu.plan import (DEFAULT_FUND, DEFAULT_GOP, DEFAULT_TANG, MIN_ORDER, STEP, WATCH,  # noqa: F401
                                gop_of, holding, is_active, side, them_of, total_of)
 from domain.dautu.text import money, units_text
@@ -31,7 +31,7 @@ from infrastructure import quickchart
 from interface import common
 from interface.kehoach import plan as kehoach
 from presentation.dautu import view as pview
-from presentation.dautu.view import USAGE, fix_button, last_weekday
+from presentation.dautu.view import USAGE, fix_button, han_text
 from repositories.dautu import fund as fund_repo
 from repositories.luong import salary as salary_repo
 from repositories.taisan import assets as assets_repo
@@ -178,6 +178,19 @@ def dautu(args):
         return skip(current_period(cfg))
     if word == "ccq":
         return fix_units(rest)
+    if word in ("han", "hanmuc", "lich"):
+        text = plain(rest).replace(" ", "")
+        if text in ("cuoithang", "cuoi", "0"):
+            han = 0
+        else:
+            found_day = re.fullmatch(r"(?:ngay)?(\d{1,2})", text)
+            han = int(found_day[1]) if found_day else None
+        if han is None or not 0 <= han <= MAX_HAN:
+            return f"Hạn đặt lệnh hằng tháng là ngày nào, từ 1 tới {MAX_HAN}: /dautu han 10 (về cuối tháng: /dautu han cuoithang)"
+        cfg["han"] = han
+        save(cfg)
+        text, rows = view()
+        return f"✅ Hạn đặt lệnh {han_text(cfg)} (rơi cuối tuần thì lùi về ngày làm việc liền trước)\n\n" + text, rows
     if word in ("tang", "muctang"):
         try:
             g = number(rest.replace("%", "")) / 100
@@ -299,7 +312,7 @@ def restructure(cfg, rest, found, now):
     for i in range(n):
         m_ = ym_add(start, i)
         part = per if i < n - 1 else equity - per * (n - 1)
-        steps.append(f"• Hạn cuối tháng {int(m_[5:])}/{m_[:4]} (khoảng {last_weekday(m_):%d/%m}): thêm ~{money(part)}")
+        steps.append(f"• Hạn tháng {int(m_[5:])}/{m_[:4]} (khoảng {deadline_day(m_, han_of(cfg)):%d/%m}): thêm ~{money(part)}")
     return "\n".join([note,
                       f"🔁 Rải {money(equity)} ({share}%) từ {sd['ma']} vào {cfg['ma']} trong {n} tháng, "
                       f"{money(amount - equity)} giữ lại ở {sd['ma']}:", *steps,

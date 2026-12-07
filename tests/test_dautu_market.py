@@ -55,7 +55,7 @@ class DichVu(unittest.TestCase):
     def setUp(self):
         setup_plan()
         h.at(2026, 10, 2, 10)
-        self.cfg = {"ma": "VMEEF", "id": h.FUND_ID["VMEEF"]}
+        self.cfg = {"ma": "VMEEF", "id": h.FUND_ID["VMEEF"], "han": 0}  # hạn cuối tháng; ngày 10: test_dautu_han.py
         self.calls = []
         self.real = web.http_json
 

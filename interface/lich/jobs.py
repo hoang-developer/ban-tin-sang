@@ -405,7 +405,7 @@ def tai_san_cuoi_ngay(now, chat):
 
 
 def dau_tu(now, chat):
-    """Đầu tư quỹ mở (/dautu, qua bot chi tiêu): ngày hạn đặt lệnh cuối tháng nhắc lúc 8:30 và 13:00 (nếu chưa
+    """Đầu tư quỹ mở (/dautu, qua bot chi tiêu): ngày hạn đặt lệnh của kỳ (mặc định ngày 10 hằng tháng) nhắc lúc 8:30 và 13:00 (nếu chưa
     đặt), qua 14:40 thì chốt kỳ, sau 17h báo lệnh đã khớp (lãi/lỗ các quỹ: tin tối 21h, interface/thongbao/digest.py), mỗi
     ngày xem danh mục quỹ có cổ phiếu cần để ý không."""
     tok = chitieu_ctx.token()
