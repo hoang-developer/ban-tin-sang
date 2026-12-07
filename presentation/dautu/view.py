@@ -1,9 +1,7 @@
 """Màn hình /dautu: chữ và nút dựng từ số liệu đã tính (không đọc kho, không gọi mạng)."""
-from datetime import date, timedelta
-
 from presentation.chitieu.view import BACK
 from domain.common.format import vn_num, vnd
-from domain.dautu.calendar import ym_of, ym_text
+from domain.dautu.calendar import deadline_day, han_of, ym_of, ym_text
 from domain.dautu.plan import SWITCH_DAYS, WATCH, gop_of, side, them_of
 from domain.nhandinh.rules import DISCLAIMER
 from domain.dautu.text import arrow, gain_text, money, pct, units_text  # noqa: F401 (pct, arrow, gain_text dùng chung)
@@ -17,6 +15,8 @@ USAGE = ("📈 <b>Đầu tư quỹ mở hằng tháng (Value Averaging)</b>\n"
          "/dautu ccq 66,4: sửa số ccq của lệnh khớp gần nhất theo Fmarket\n"
          "/dautu nap 2tr · /dautu rut 1tr · /dautu quycho 12tr: thêm, rút, đặt lại số dư quỹ chờ\n"
          "/dautu gop 5tr: đổi số góp mỗi tháng · /dautu tang 1%: đổi mức tăng của kế hoạch\n"
+         "/dautu han 10: hạn đặt lệnh hằng tháng là ngày 10 (mặc định; rơi cuối tuần thì lùi về thứ Sáu) · "
+         "/dautu han cuoithang: ngày làm việc cuối tháng\n"
          "/dautu bo: tạm dừng tháng này · /dautu lichsu: các lệnh · /dautu tat, /dautu bat\n"
          "/dautu baocao tat (hoặc bat): tin tối 20h về giá trị, lãi/lỗ các quỹ theo NAV\n"
          "<b>Quỹ chờ là quỹ trái phiếu</b> (vừa là phần trái phiếu của danh mục, vừa là tiền chờ): /dautu quycho VFF "
@@ -50,8 +50,9 @@ def decision_lines(cfg, s, final=True):
         lines.append(f"⏸ <b>Nên tạm dừng góp</b>: quỹ dự phòng mới {vn_num(f.covered, 1)}/1 tháng chi (thiếu "
                      f"{money(f.monthly - f.balance)}), ưu tiên quỹ dự phòng trước. Vẫn muốn mua thì làm theo dòng dưới")
     if not final:
-        lines.append(f"📅 NAV giữ nguyên thì cuối tháng mua ~<b>{money(s['buy'])}</b>" if s["buy"] else
-                     "📅 NAV giữ nguyên thì cuối tháng không mua (quỹ cao hơn kế hoạch)")
+        when = "tới hạn" if han_of(cfg) else "cuối tháng"
+        lines.append(f"📅 NAV giữ nguyên thì {when} mua ~<b>{money(s['buy'])}</b>" if s["buy"] else
+                     f"📅 NAV giữ nguyên thì {when} không mua (quỹ cao hơn kế hoạch)")
     elif s["side"]:
         lines += order_lines(cfg, s)
     elif s["buy"]:
@@ -105,19 +106,17 @@ def summary_line(s):
     return line + f" · {units_text(s['units'])} ccq"
 
 
+def han_text(cfg):
+    """"ngày 10 hằng tháng" | "ngày làm việc cuối tháng"."""
+    han = han_of(cfg)
+    return f"ngày {han} hằng tháng" if han else "ngày làm việc cuối tháng"
+
+
 def deadline_text(cfg, ym, sess, today):
-    if ym_of(sess["dong"].date()) == ym and ym_of(sess["phien"]) != ym:
-        return f"14:40 hôm nay {sess['dong']:%d/%m}" if sess["dong"].date() == today else f"14:40 {sess['dong']:%d/%m}"
-    last = last_weekday(ym)
+    last = deadline_day(ym, han_of(cfg))
+    if sess["dong"].date() == last:  # phiên kế tiếp đóng đúng ngày hạn: giờ đóng sổ thật của Fmarket
+        return f"14:40 hôm nay {last:%d/%m}" if last == today else f"14:40 {last:%d/%m}"
     return f"14:40 ~{last:%d/%m}"
-
-
-def last_weekday(ym):
-    d = date(int(ym[:4]), int(ym[5:]), 28) + timedelta(days=4)
-    d = d.replace(day=1) - timedelta(days=1)
-    while d.weekday() >= 5:
-        d -= timedelta(days=1)
-    return d
 
 
 def buttons(cfg, s, sess, final, side_phien):
@@ -138,7 +137,7 @@ def buttons(cfg, s, sess, final, side_phien):
 
 
 NOT_ENABLED = ("📈 <b>Đầu tư quỹ mở hằng tháng</b>\nChưa bật. Bật bằng: /dautu batdau 4tr VMEEF (góp 4 triệu mỗi "
-               "tháng vào quỹ VMEEF). Mỗi cuối tháng bot tính nên mua bao nhiêu theo Value Averaging: quỹ giảm thì "
+               "tháng vào quỹ VMEEF). Mỗi tháng tới hạn (mặc định ngày 10) bot tính nên mua bao nhiêu theo Value Averaging: quỹ giảm thì "
                "mua nhiều hơn, quỹ tăng nhanh thì mua ít hoặc để tiền chờ.\n\n" + USAGE)
 
 

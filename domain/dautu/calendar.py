@@ -1,6 +1,9 @@
 """Đầu tư quỹ mở: tháng ('YYYY-MM'), phiên giao dịch và giờ đóng sổ lệnh. Luật thuần.
 
 Hạn đặt lệnh: trước 14:40 ngày làm việc liền trước phiên khớp (chưa tính ngày lễ khi không có lịch NAV thật).
+Hạn của kỳ (mỗi tháng một lệnh theo Value Averaging): ngày `han` hằng tháng (mặc định ngày 10; rơi cuối tuần thì lùi về ngày làm việc
+liền trước), hoặc 0 = ngày làm việc cuối tháng như bản đầu. Kỳ "YYYY-MM" là kỳ có hạn rơi vào tháng đó; lệnh đặt sau hạn của tháng
+này tính sang kỳ tháng sau.
 """
 import re
 from datetime import date, datetime, timedelta
@@ -8,6 +11,8 @@ from datetime import date, datetime, timedelta
 from domain.common.dates import VN_TZ
 
 CLOSING_HOUR, CLOSING_MINUTE = 14, 40
+DEFAULT_HAN = 10  # ngày trong tháng là hạn đặt lệnh của kỳ; 0: ngày làm việc cuối tháng
+MAX_HAN = 28  # trần để tháng nào cũng có ngày này
 
 
 def ym_of(d):
@@ -18,6 +23,38 @@ def ym_add(ym, n):
     y, m = map(int, ym.split("-"))
     m += n - 1
     return f"{y + m // 12}-{m % 12 + 1:02d}"
+
+
+def han_of(cfg):
+    """Ngày hạn đặt lệnh hằng tháng của cấu hình cfg (0: cuối tháng)."""
+    han = cfg.get("han", DEFAULT_HAN)
+    return han if isinstance(han, int) and not isinstance(han, bool) and 0 <= han <= MAX_HAN else DEFAULT_HAN
+
+
+def last_weekday(ym):
+    """Ngày làm việc (thứ Hai–thứ Sáu) cuối tháng ym, chưa tính ngày lễ."""
+    d = date(int(ym[:4]), int(ym[5:]), 28) + timedelta(days=4)
+    d = d.replace(day=1) - timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d
+
+
+def deadline_day(ym, han=DEFAULT_HAN):
+    """Ngày hạn đặt lệnh của kỳ ym: ngày `han` của tháng đó (rơi cuối tuần thì lùi về thứ Sáu liền trước), han 0 thì ngày làm việc
+    cuối tháng. Chưa tính ngày lễ (giờ đóng sổ thật lấy từ phiên Fmarket khi tới ngày)."""
+    if not han:
+        return last_weekday(ym)
+    d = date(int(ym[:4]), int(ym[5:]), han)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d
+
+
+def period_of(day, han=DEFAULT_HAN):
+    """Kỳ của một lệnh đóng sổ ngày `day`: tháng của ngày đó nếu chưa qua hạn của tháng, không thì kỳ tháng sau."""
+    ym = ym_of(day)
+    return ym if day <= deadline_day(ym, han) else ym_add(ym, 1)
 
 
 def ym_text(ym):

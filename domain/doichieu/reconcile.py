@@ -4,7 +4,7 @@
   tiêu nhưng không trừ số dư lần nữa (số dư đã là số thật).
 - Quỹ mở còn lệnh chờ khớp hoặc hoán đổi đang chuyển: chưa cho đối chiếu (khớp xong bot tự cộng, nhập trước sẽ bị cộng hai lần).
 - Vàng không có ở đây (ít khi đổi, mỗi lần mua có giá riêng): sửa ở 💼 Tài sản.
-Ngày 15 (DAY) chọn vì lương (ngày 5), trả nợ (quanh ngày 10), lệnh quỹ cuối tháng và hoán đổi (~ngày 8) đã xong.
+Ngày 15 (DAY) chọn vì lương (ngày 5), trả nợ (quanh ngày 10), lệnh quỹ (hạn ngày 10) khớp xong; hoán đổi VFF → VMEEF có thể còn chạy (ngăn quỹ còn lệnh chờ thì chưa cho đối chiếu).
 Luật thuần: không kho, không chữ hiển thị.
 """
 from dataclasses import dataclass

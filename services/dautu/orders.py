@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from domain.common.format import vn_num, vnd
 from domain.common.text import plain
 from domain.common.money import number
-from domain.dautu.calendar import cutoff_day, read_date, ym_of, ym_text
+from domain.dautu.calendar import cutoff_day, han_of, period_of, read_date, ym_text
 from domain.dautu.plan import SWITCH_DAYS, goes_main, holding, side
 from domain.dautu.text import money, units_text
 from repositories.dautu import fund as fund_repo
@@ -75,7 +75,7 @@ def order_spec(cfg, text, now, fund=None):
     cutoff = next_trading(cfg, day, include=True)  # đặt cuối tuần, ngày lễ: sổ lệnh đóng ở ngày giao dịch kế tiếp
     if late and cutoff == day:
         cutoff = next_trading(cfg, cutoff)
-    return day, next_trading(fund or cfg, cutoff), ym_of(cutoff)  # fund: quỹ chờ có lịch giao dịch riêng
+    return day, next_trading(fund or cfg, cutoff), period_of(cutoff, han_of(cfg))  # fund: quỹ chờ có lịch giao dịch riêng
 
 
 def record_order(amount, trading_day=None, now=None, period=None, order_day=None, fund=None, quiet=False, lump=False,
@@ -90,7 +90,7 @@ def record_order(amount, trading_day=None, now=None, period=None, order_day=None
     code = (fund or cfg)["ma"]
     sess = session(fund or cfg, now)
     trading = trading_day or sess["phien"]
-    ym = period or (ym_of(cutoff_day(trading_day)) if trading_day else current_period(cfg, now))
+    ym = period or (period_of(cutoff_day(trading_day), han_of(cfg)) if trading_day else current_period(cfg, now))
     if ym < cfg["bat_dau"]:
         ym = cfg["bat_dau"]
     data = assets_repo.load()
